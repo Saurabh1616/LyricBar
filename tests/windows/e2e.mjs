@@ -64,10 +64,20 @@ await step('installer runs silently', async () => {
   await until('installed exe', () => existsSync(exe), 60_000);
 });
 
+// Elevated apps (CI runs as administrator) ignore WEBVIEW2_* variables since
+// WebView2 150; only the machine-wide policy can open the debugging port.
+const policy = 'HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments';
+execFileSync('reg', ['add', policy, '/v', 'lyricbar.exe', '/t', 'REG_SZ', '/d', '--remote-debugging-port=9222', '/f'], { stdio: 'pipe' });
+process.on('exit', () => {
+  try {
+    execFileSync('reg', ['delete', policy, '/v', 'lyricbar.exe', '/f'], { stdio: 'pipe' });
+  } catch {}
+});
+
 let app;
 let cdp;
 async function launch() {
-  app = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222', RUST_LOG: 'lyricbar_lib=debug' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  app = spawn(exe, [], { env: { ...process.env, RUST_LOG: 'lyricbar_lib=debug' }, stdio: ['ignore', 'pipe', 'pipe'] });
   for (const s of [app.stdout, app.stderr]) s.on('data', (d) => process.env.E2E_VERBOSE && process.stdout.write(d));
   cdp = await until('WebView2 debugging port', () => chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null), 30_000);
 }

@@ -78,7 +78,7 @@ npm run tauri build    # installers in src-tauri/target/release/bundle
 | `cargo test` in `src-tauri` | Media state, title cleanup, LRC parsing, matching, LRCLIB client, cache, settings |
 | `node tests/windows/e2e.mjs <setup.exe>` | The installed app on real Windows, with Edge playing audio |
 
-CI runs all of them. The end-to-end test installs and drives the real app and changes the machine's firewall and startup entries for a moment, so run it on a spare machine or leave it to CI.
+CI runs all of them. The end-to-end test installs and drives the real app and needs administrator rights; it changes the machine's firewall, startup entries and a WebView2 policy for a moment, so run it on a spare machine or leave it to CI.
 
 ## Documentation
 
