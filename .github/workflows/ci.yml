@@ -6,6 +6,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release of the current version if all tests pass
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -77,7 +82,7 @@ jobs:
   # Run by hand (Actions > CI > Run workflow): puts fresh Windows screenshots on
   # the windows-screenshots branch, to review and copy into docs/screenshots.
   screenshots:
-    if: github.event_name == 'workflow_dispatch' && !cancelled() && needs.e2e.result != 'skipped'
+    if: github.event_name == 'workflow_dispatch' && !inputs.publish && !cancelled() && needs.e2e.result != 'skipped'
     needs: e2e
     runs-on: ubuntu-latest
     permissions:
@@ -95,7 +100,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
     needs: [web, e2e]
     runs-on: ubuntu-latest
     permissions:
@@ -104,6 +109,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: installers, path: installers }
-      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "LyricBar $GITHUB_REF_NAME" --notes-file .github/release-notes.md $(find installers -type f -printf '%p ')
+      - name: Publish
+        run: |
+          tag="v$(jq -r .version package.json)"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "LyricBar $tag" --notes-file .github/release-notes.md $(find installers -type f -printf '%p ')
         env:
           GH_TOKEN: ${{ github.token }}
