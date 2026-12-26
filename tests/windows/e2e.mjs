@@ -179,10 +179,12 @@ await step('pause and resume are detected', async () => {
   await until('playing', async () => (await snapshot()).media.active.status === 'playing');
 });
 await step('playback controls reach the player', async () => {
-  await invoke('transport', { command: { type: 'toggle' } });
-  await until('audio paused', () => player.evaluate(() => document.querySelector('audio').paused));
-  await invoke('transport', { command: { type: 'toggle' } });
-  await until('audio playing', () => player.evaluate(() => !document.querySelector('audio').paused));
+  // Pressed again the moment the audio reacts, before Windows reports it.
+  for (let i = 1; i <= 6; i++) {
+    const paused = i % 2 === 1;
+    await invoke('transport', { command: { type: 'toggle' } });
+    await until(`press ${i}: audio ${paused ? 'paused' : 'playing'}`, () => player.evaluate((p) => document.querySelector('audio').paused === p, paused), 5000);
+  }
 });
 
 // ---- Overlay window behaviour.

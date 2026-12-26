@@ -77,7 +77,7 @@ jobs:
   # Run by hand (Actions > CI > Run workflow): puts fresh Windows screenshots on
   # the windows-screenshots branch, to review and copy into docs/screenshots.
   screenshots:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !cancelled() && needs.e2e.result != 'skipped'
     needs: e2e
     runs-on: ubuntu-latest
     permissions:

@@ -60,9 +60,41 @@ pub enum TransportCommand {
     Seek(i64),
 }
 
+/// Players report a play or pause a moment after doing it.
+#[cfg_attr(not(windows), allow(dead_code))]
+const TOGGLE_SETTLES: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Whether a toggle should play (`true`) or pause. Right after an earlier
+/// toggle the reported status may still be the old one, so that wins.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn toggle_plays(status: PlaybackStatus, last: Option<(bool, std::time::Duration)>) -> bool {
+    match last {
+        Some((played, ago)) if ago < TOGGLE_SETTLES => !played,
+        _ => status != PlaybackStatus::Playing,
+    }
+}
+
 pub fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn quick_toggles_alternate_despite_stale_status() {
+        use PlaybackStatus::*;
+        assert!(!toggle_plays(Playing, None));
+        assert!(toggle_plays(Paused, None));
+        assert!(toggle_plays(Stopped, None));
+        // Just paused, but the player still says playing.
+        assert!(toggle_plays(Playing, Some((false, Duration::from_millis(80)))));
+        // Long ago: the player's word counts.
+        assert!(!toggle_plays(Playing, Some((false, Duration::from_secs(5)))));
+    }
 }

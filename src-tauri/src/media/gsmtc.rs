@@ -18,7 +18,7 @@ use windows::Storage::Streams::{DataReader, IRandomAccessStreamReference};
 use windows_future::IAsyncOperation;
 
 use super::service::Msg;
-use super::{Capabilities, PlaybackStatus, RawSession, TransportCommand};
+use super::{toggle_plays, Capabilities, PlaybackStatus, RawSession, TransportCommand};
 use crate::artwork::ArtworkStore;
 
 /// Another application answers these calls and may be frozen.
@@ -57,6 +57,8 @@ struct Tracked {
     raw: RawSession,
     details_dirty: bool,
     recheck_at: Option<Instant>,
+    /// The last toggle: whether it played, and when.
+    toggled: Option<(bool, Instant)>,
 }
 
 impl Tracked {
@@ -88,6 +90,7 @@ impl Tracked {
             raw: RawSession { id, app_id, rate: 1.0, ..Default::default() },
             details_dirty: true,
             recheck_at: None,
+            toggled: None,
         }
     }
 
@@ -151,10 +154,30 @@ impl Tracked {
         Ok(())
     }
 
-    fn send(&self, command: TransportCommand) -> Result<(), String> {
+    /// Says play or pause outright: players resolve a bare toggle against a
+    /// status that lags, which swallows a quick second press.
+    fn toggle(&mut self) -> Result<bool, String> {
+        let play = toggle_plays(self.raw.status, self.toggled.map(|(p, at)| (p, at.elapsed())));
+        let s = &self.session;
+        let op = if play { s.TryPlayAsync() } else { s.TryPauseAsync() };
+        let accepted = match wait(op.map_err(|e| e.message())?)? {
+            true => true,
+            // Some players offer only the combined control.
+            false => wait(s.TryTogglePlayPauseAsync().map_err(|e| e.message())?)?,
+        };
+        if accepted {
+            self.toggled = Some((play, Instant::now()));
+        }
+        Ok(accepted)
+    }
+
+    fn send(&mut self, command: TransportCommand) -> Result<(), String> {
         let s = &self.session;
         let op = match command {
-            TransportCommand::Toggle => s.TryTogglePlayPauseAsync(),
+            TransportCommand::Toggle => {
+                let yes = self.toggle()?;
+                return self.accepted(yes);
+            }
             TransportCommand::Next => s.TrySkipNextAsync(),
             TransportCommand::Previous => s.TrySkipPreviousAsync(),
             TransportCommand::Seek(ms) => {
@@ -162,7 +185,11 @@ impl Tracked {
                 s.TryChangePlaybackPositionAsync(start + ms.max(0) * 10_000)
             }
         };
-        match wait(op.map_err(|e| e.message())?)? {
+        self.accepted(wait(op.map_err(|e| e.message())?)?)
+    }
+
+    fn accepted(&self, yes: bool) -> Result<(), String> {
+        match yes {
             true => Ok(()),
             false => Err(format!("{} didn't accept that control.", super::source::friendly_name(&self.raw.app_id))),
         }
@@ -322,7 +349,7 @@ pub fn run(tx: Sender<Msg>, rx: Receiver<Msg>, mut art: ArtworkStore, mut on_rea
                     }
                     Msg::TimingChanged | Msg::Refresh => {}
                     Msg::Command { session_id, command, reply } => {
-                        let result = match watcher.sessions.iter().find(|t| t.raw.id == session_id) {
+                        let result = match watcher.sessions.iter_mut().find(|t| t.raw.id == session_id) {
                             Some(t) => t.send(command),
                             None => Err("That player is no longer open.".into()),
                         };
