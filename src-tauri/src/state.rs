@@ -99,7 +99,7 @@ pub fn update(app: &AppHandle, change: impl FnOnce(&Settings) -> AppResult<Setti
         shortcuts::register(app);
     }
     if old.general.launch_at_startup != new.general.launch_at_startup {
-        autostart::set(app, new.general.launch_at_startup);
+        autostart::set(new.general.launch_at_startup);
     }
     if old.media != new.media {
         state.media.refresh();

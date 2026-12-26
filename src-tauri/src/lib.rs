@@ -47,7 +47,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     let state = app.state::<AppState>();
     // Windows' own Startup settings can change this behind our back.
-    if let Some(enabled) = autostart::is_enabled(app) {
+    if let Some(enabled) = autostart::is_enabled() {
         state::record(app, |s| s.general.launch_at_startup = enabled);
     }
     tray::create(app)?;
@@ -68,7 +68,6 @@ pub fn run() {
         // Must come first: a second launch only brings up the window.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| main_window::open(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_autostart::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::snapshot,
             commands::update_settings,

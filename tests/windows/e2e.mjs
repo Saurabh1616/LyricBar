@@ -285,14 +285,13 @@ await step('offline: cached lyrics still load, new ones say offline', async () =
 });
 await step('start with Windows adds and removes its entry', async () => {
   await set({ general: { launchAtStartup: true } });
-  const entry = await until('entry', () => ['LyricBar', 'lyricbar'].map(reg).find(Boolean));
+  const entry = await until('entry', () => reg('LyricBar'));
   assert(/lyricbar\.exe/i.test(entry), entry);
   await set({ general: { launchAtStartup: false } });
-  await until('entry removed', () => !['LyricBar', 'lyricbar'].map(reg).find(Boolean));
+  await until('entry removed', () => !reg('LyricBar'));
 });
 await step('closing the window keeps LyricBar running; launching again reopens it', async () => {
-  await (await mainPage()).evaluate(() => window.close()).catch(() => {});
-  if (ps('window', 'LyricBar')) execFileSync('powershell', ['-NoProfile', '-Command', "(Get-Process lyricbar | Where-Object MainWindowTitle -eq 'LyricBar').CloseMainWindow()"]);
+  ps('close', 'LyricBar');
   await until('window gone', () => !ps('window', 'LyricBar'));
   await sleep(1000);
   assert(app.exitCode === null && overlay().visible, 'app stopped');

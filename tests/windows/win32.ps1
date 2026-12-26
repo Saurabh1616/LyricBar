@@ -10,6 +10,7 @@ public static class W {
   [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
   public struct R { public int l, t, r, b; }
@@ -31,6 +32,7 @@ switch ($Action) {
     @{ visible = [W]::IsWindowVisible($h); topmost = [bool]($ex -band 0x8); transparent = [bool]($ex -band 0x20); noActivate = [bool]($ex -band 0x08000000)
        foreground = ([W]::GetForegroundWindow() -eq $h); x = $r.l; y = $r.t; width = $r.r - $r.l; height = $r.b - $r.t } | ConvertTo-Json -Compress
   }
+  'close' { [W]::PostMessage([W]::Find($Arg), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; 'true' }
   'keys' {
     $codes = $Arg -split ',' | ForEach-Object { [byte]$_ }
     foreach ($c in $codes) { [W]::keybd_event($c, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }
