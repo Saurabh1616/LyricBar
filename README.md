@@ -31,6 +31,15 @@ The installers are not code-signed, so SmartScreen may warn on first run. Choose
 
 Each style remembers its own size.
 
+### On a Windows desktop
+
+| | |
+| --- | --- |
+| ![Now playing bar](docs/screenshots/windows-bar.png) | ![Karaoke](docs/screenshots/windows-karaoke.png) |
+| ![Cinematic](docs/screenshots/windows-cinematic.png) | ![Vertical](docs/screenshots/windows-vertical.png) |
+
+<sub>Taken by the end-to-end test: the installed app on Windows, detecting a test page in Edge and showing word timing from LRCLIB. The cover is test artwork.</sub>
+
 ### The app
 
 | | |
@@ -39,7 +48,7 @@ Each style remembers its own size.
 | **Lyrics Studio**: preview any style, adjust type, color and panel<br>![](docs/screenshots/app-studio.png) | **Themes**: eight presets, plus your own<br>![](docs/screenshots/app-themes.png) |
 | **History**<br>![](docs/screenshots/app-history.png) | **Settings**<br>![](docs/screenshots/app-settings.png) |
 
-<sub>These screenshots show the real interface with a test song (public domain, 1908) and test artwork. They are made by `tests/ui/screenshots.mjs`.</sub>
+<sub>The style and app screenshots show the real interface in a browser with a test song (public domain, 1908) and test artwork. They are made by `tests/ui/screenshots.mjs`.</sub>
 
 ## Shortcuts
 

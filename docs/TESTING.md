@@ -23,6 +23,16 @@
 | 17 | Shortcuts | Automatic: end-to-end presses the real keys |
 | 18 | Offline | Automatic: end-to-end blocks the app in the firewall |
 
+## Measured on Windows
+
+From the end-to-end run of December 26, 2026 (23 of 23 checks passed) on a GitHub Windows machine:
+
+| | |
+| --- | --- |
+| LyricBar's clock against the audio | 45 ms off |
+| CPU in the background while playing | About 1% of one core (0.3 to 1% across runs) |
+| Private memory, all processes including WebView2 | 135 MB |
+
 ## Five-minute check by hand
 
 1. Play a song in Spotify. The bar should show title, artwork and lyrics within about two seconds.

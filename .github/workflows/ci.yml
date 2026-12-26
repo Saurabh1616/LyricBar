@@ -101,8 +101,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: installers, path: installers }
-      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "LyricBar $GITHUB_REF_NAME" --generate-notes $(find installers -type f -printf '%p ')
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "LyricBar $GITHUB_REF_NAME" --notes-file .github/release-notes.md $(find installers -type f -printf '%p ')
         env:
           GH_TOKEN: ${{ github.token }}
