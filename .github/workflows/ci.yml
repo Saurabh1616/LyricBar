@@ -48,6 +48,8 @@ jobs:
           cargo test
         working-directory: src-tauri
       - run: npx tauri build
+        env:
+          LYRICBAR_HOMEPAGE: https://github.com/Saurabh1616/LyricBar
       - uses: actions/upload-artifact@v4
         with:
           name: installers

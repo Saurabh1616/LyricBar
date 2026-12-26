@@ -3,6 +3,26 @@
   "private": true,
   "version": "1.0.1",
   "description": "A floating now-playing bar with live, synchronized lyrics for Windows.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Saurabh1616/LyricBar.git"
+  },
+  "homepage": "https://github.com/Saurabh1616/LyricBar#readme",
+  "bugs": {
+    "url": "https://github.com/Saurabh1616/LyricBar/issues"
+  },
+  "keywords": [
+    "lyrics",
+    "synced-lyrics",
+    "windows",
+    "tauri",
+    "rust",
+    "react",
+    "typescript",
+    "lrclib",
+    "now-playing",
+    "overlay"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
