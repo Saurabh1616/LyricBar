@@ -180,11 +180,12 @@ await step('pause and resume are detected', async () => {
 });
 await step('playback controls reach the player', async () => {
   // Pressed again the moment the audio reacts, before Windows reports it.
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 20; i++) {
     const paused = i % 2 === 1;
     await invoke('transport', { command: { type: 'toggle' } });
-    await until(`press ${i}: audio ${paused ? 'paused' : 'playing'}`, () => player.evaluate((p) => document.querySelector('audio').paused === p, paused), 5000);
+    await until(`press ${i}: audio ${paused ? 'paused' : 'playing'}`, () => player.evaluate((p) => document.querySelector('audio').paused === p, paused), 3000);
   }
+  return '20 quick presses';
 });
 
 // ---- Overlay window behaviour.

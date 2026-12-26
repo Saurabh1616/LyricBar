@@ -31,6 +31,10 @@ const POLL_IDLE: Duration = Duration::from_secs(30);
 const RECONNECT: Duration = Duration::from_secs(10);
 /// Many apps publish the title first and the matching artwork a moment later.
 const ARTWORK_RECHECK: Duration = Duration::from_millis(1200);
+/// A player still busy with one press can accept the next and then drop it, so
+/// play and pause are checked and, if they had no effect, sent again.
+const CONFIRM_AFTER: Duration = Duration::from_millis(300);
+const CONFIRM_TRIES: u8 = 3;
 const MAX_ARTWORK_BYTES: u64 = 16 * 1024 * 1024;
 
 const UNIX_EPOCH_IN_FILETIME_MS: i64 = 11_644_473_600_000;
@@ -59,6 +63,8 @@ struct Tracked {
     recheck_at: Option<Instant>,
     /// The last toggle: whether it played, and when.
     toggled: Option<(bool, Instant)>,
+    /// When to check that toggle, and how often it may still be sent again.
+    confirm: Option<(Instant, u8)>,
 }
 
 impl Tracked {
@@ -91,6 +97,7 @@ impl Tracked {
             details_dirty: true,
             recheck_at: None,
             toggled: None,
+            confirm: None,
         }
     }
 
@@ -158,17 +165,44 @@ impl Tracked {
     /// status that lags, which swallows a quick second press.
     fn toggle(&mut self) -> Result<bool, String> {
         let play = toggle_plays(self.raw.status, self.toggled.map(|(p, at)| (p, at.elapsed())));
-        let s = &self.session;
-        let op = if play { s.TryPlayAsync() } else { s.TryPauseAsync() };
-        let accepted = match wait(op.map_err(|e| e.message())?)? {
-            true => true,
-            // Some players offer only the combined control.
-            false => wait(s.TryTogglePlayPauseAsync().map_err(|e| e.message())?)?,
+        self.confirm = None;
+        let accepted = if self.set_playing(play)? {
+            self.confirm = Some((Instant::now() + CONFIRM_AFTER, CONFIRM_TRIES));
+            true
+        } else {
+            // Some players offer only the combined control. Never repeated: a
+            // second one would undo the first.
+            wait(self.session.TryTogglePlayPauseAsync().map_err(|e| e.message())?)?
         };
         if accepted {
             self.toggled = Some((play, Instant::now()));
         }
         Ok(accepted)
+    }
+
+    fn set_playing(&self, play: bool) -> Result<bool, String> {
+        let op = if play { self.session.TryPlayAsync() } else { self.session.TryPauseAsync() };
+        wait(op.map_err(|e| e.message())?)
+    }
+
+    /// Call after `refresh_timing`.
+    fn confirm_toggle(&mut self) {
+        let (Some((at, tries)), Some((play, _))) = (self.confirm, self.toggled) else { return };
+        if Instant::now() < at {
+            return;
+        }
+        self.confirm = None;
+        if tries == 0 || (self.raw.status == PlaybackStatus::Playing) == play {
+            return;
+        }
+        log::debug!("{}: {} had no effect, sending it again", self.raw.app_id, if play { "play" } else { "pause" });
+        match self.set_playing(play) {
+            Ok(_) => {
+                self.toggled = Some((play, Instant::now()));
+                self.confirm = Some((Instant::now() + CONFIRM_AFTER, tries - 1));
+            }
+            Err(e) => log::debug!("{}: {e}", self.raw.app_id),
+        }
     }
 
     fn send(&mut self, command: TransportCommand) -> Result<(), String> {
@@ -294,6 +328,7 @@ impl Watcher {
             if let Err(e) = t.refresh_timing() {
                 log::debug!("{}: timing: {e}", t.raw.app_id);
             }
+            t.confirm_toggle();
             t.raw.is_system_current = t.raw.app_id == current;
         }
         self.sessions.iter().map(|t| t.raw.clone()).collect()
@@ -305,7 +340,8 @@ impl Watcher {
         let now = Instant::now();
         self.sessions
             .iter()
-            .filter_map(|t| t.recheck_at)
+            .flat_map(|t| [t.recheck_at, t.confirm.map(|(at, _)| at)])
+            .flatten()
             .map(|at| at.saturating_duration_since(now))
             .min()
             .map_or(poll, |r| r.min(poll))
