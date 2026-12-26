@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Test player</title>
+<body style="margin: 0; font: 16px system-ui; background: #dfe6ea; display: grid; place-content: center; height: 100vh">
+  <audio id="a"></audio>
+  <p id="t"></p>
+  <script>
+    // An ordinary web player: real audio element, standard Media Session API.
+    // The sound is a faint generated tone, so nothing copyrighted is played.
+    const a = document.getElementById('a');
+    let list = [];
+    let i = 0;
+    function tone(seconds) {
+      const rate = 8000;
+      const n = Math.floor(seconds * rate);
+      const v = new DataView(new ArrayBuffer(44 + n));
+      const s = (o, t) => [...t].forEach((c, k) => v.setUint8(o + k, c.charCodeAt(0)));
+      s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true);
+      for (let k = 0; k < n; k++) v.setUint8(44 + k, 128 + Math.round(6 * Math.sin((k / rate) * 2 * Math.PI * 220)));
+      return URL.createObjectURL(new Blob([v], { type: 'audio/wav' }));
+    }
+    async function play(index) {
+      i = (index + list.length) % list.length;
+      const t = list[i];
+      a.src = tone(t.seconds);
+      document.getElementById('t').textContent = `${t.artist} - ${t.title}`;
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album ?? '', artwork: t.cover ? [{ src: '/cover.jpg', sizes: '640x640', type: 'image/jpeg' }] : [] });
+      await a.play();
+    }
+    navigator.mediaSession.setActionHandler('nexttrack', () => play(i + 1));
+    navigator.mediaSession.setActionHandler('previoustrack', () => play(i - 1));
+    window.start = (tracks) => ((list = tracks), play(0));
+  </script>
+</body>

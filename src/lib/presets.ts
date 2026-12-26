@@ -1,0 +1,98 @@
+import type { DisplayStyle, Settings, Size, Theme } from './types';
+
+const base: Theme = {
+  fontFamily: 'Bricolage Grotesque Variable',
+  fontSize: 24,
+  fontWeight: 650,
+  letterSpacing: -0.01,
+  lineHeight: 1.25,
+  align: 'left',
+  currentColor: '#f6f2ff',
+  previousColor: '#7d7690',
+  upcomingColor: '#a8a1bb',
+  background: '#15131b',
+  accent: '#f4b85c',
+  accentFromArtwork: true,
+  gradient: { kind: 'none', from: '#2b2440', to: '#141218', angle: 120 },
+  backgroundOpacity: 0.94,
+  blur: 40,
+  radius: 18,
+  shadow: 0.45,
+  animationSpeed: 1,
+  lineSpacing: 12,
+};
+
+export interface Preset {
+  id: string;
+  name: string;
+  theme: Theme;
+}
+
+/** Midnight equals the Rust defaults in settings.rs. */
+export const PRESETS: Preset[] = [
+  { id: 'midnight', name: 'Midnight', theme: base },
+  {
+    id: 'amoled',
+    name: 'AMOLED Black',
+    theme: { ...base, background: '#000000', backgroundOpacity: 1, currentColor: '#ffffff', previousColor: '#6b6b6b', upcomingColor: '#9a9a9a', shadow: 0, radius: 12, blur: 0 },
+  },
+  {
+    id: 'spotify',
+    name: 'Spotify Inspired',
+    theme: { ...base, fontFamily: 'Instrument Sans Variable', fontWeight: 700, background: '#181818', accent: '#1ed760', accentFromArtwork: false, currentColor: '#ffffff', previousColor: '#7c7c7c', upcomingColor: '#b3b3b3', radius: 8 },
+  },
+  {
+    id: 'aurora',
+    name: 'Aurora',
+    theme: { ...base, background: '#0d1f2b', gradient: { kind: 'linear', from: '#0f4d4a', to: '#2a2358', angle: 115 }, accent: '#7ff0c5', accentFromArtwork: false, currentColor: '#effffa', previousColor: '#82a3ab', upcomingColor: '#b0cdd0', radius: 22 },
+  },
+  {
+    id: 'cyberpunk',
+    name: 'Cyberpunk',
+    theme: { ...base, fontFamily: 'Bahnschrift', fontWeight: 600, letterSpacing: 0.02, background: '#12061f', gradient: { kind: 'linear', from: '#2b0a4a', to: '#06141f', angle: 90 }, accent: '#fcee0a', accentFromArtwork: false, currentColor: '#5ff4ff', previousColor: '#8d6aa8', upcomingColor: '#d08be0', radius: 2, animationSpeed: 1.5 },
+  },
+  {
+    id: 'minimalWhite',
+    name: 'Minimal White',
+    theme: { ...base, fontFamily: 'Instrument Sans Variable', fontWeight: 600, background: '#ffffff', backgroundOpacity: 0.97, accent: '#3d5afe', accentFromArtwork: false, currentColor: '#16151a', previousColor: '#8a8894', upcomingColor: '#6d6b76', shadow: 0.25, radius: 14, blur: 0 },
+  },
+  {
+    id: 'sunset',
+    name: 'Sunset',
+    theme: { ...base, background: '#3a1430', gradient: { kind: 'linear', from: '#7a2b3f', to: '#2a1445', angle: 160 }, accent: '#ffb27a', accentFromArtwork: false, currentColor: '#fff4ea', previousColor: '#c08d9c', upcomingColor: '#e2b9b5', radius: 24 },
+  },
+  {
+    id: 'glass',
+    name: 'Glass',
+    theme: { ...base, background: '#20222a', backgroundOpacity: 0.42, currentColor: '#ffffff', previousColor: '#b4b7c2', upcomingColor: '#d3d5dd', blur: 60, radius: 20, shadow: 0.3, gradient: { ...base.gradient, kind: 'artwork' } },
+  },
+];
+
+export const FONTS: { family: string; label: string }[] = [
+  { family: 'Bricolage Grotesque Variable', label: 'Bricolage Grotesque' },
+  { family: 'Instrument Sans Variable', label: 'Instrument Sans' },
+  { family: 'Segoe UI Variable Display', label: 'Segoe UI Variable' },
+  { family: 'Bahnschrift', label: 'Bahnschrift' },
+  { family: 'Georgia', label: 'Georgia' },
+  { family: 'Constantia', label: 'Constantia' },
+  { family: 'Trebuchet MS', label: 'Trebuchet MS' },
+  { family: 'Cascadia Code', label: 'Cascadia Code' },
+  { family: 'Segoe Print', label: 'Segoe Print' },
+];
+
+/** Windows' own fonts cover scripts the chosen face may lack. */
+export const fontStack = (family: string) =>
+  `"${family}", "Segoe UI Variable Display", "Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei UI", system-ui, sans-serif`;
+
+export const STYLE_INFO: Record<DisplayStyle, { name: string; description: string; size: Size }> = {
+  bar: { name: 'Now playing bar', description: 'Art, song, the current line and controls in one row.', size: { width: 820, height: 104 } },
+  karaoke: { name: 'Karaoke', description: 'The current line lights up. Word by word when the lyrics carry word timing.', size: { width: 760, height: 260 } },
+  minimal: { name: 'Minimal', description: 'Only the current line, large and centered.', size: { width: 820, height: 150 } },
+  classic: { name: 'Classic', description: 'Centered lyrics that scroll with the song.', size: { width: 640, height: 300 } },
+  floating: { name: 'Floating', description: 'Text straight on your desktop, with no panel behind it.', size: { width: 900, height: 170 } },
+  cinematic: { name: 'Cinematic', description: 'Large type over softly blurred album art, with slow fades.', size: { width: 900, height: 420 } },
+  compact: { name: 'Compact', description: 'The smallest bar: song and one line.', size: { width: 440, height: 74 } },
+  vertical: { name: 'Vertical', description: 'A narrow column for the side of a large monitor.', size: { width: 300, height: 640 } },
+};
+
+export const overlaySize = (s: Settings, style: DisplayStyle): Size => s.overlay.sizes[style] ?? STYLE_INFO[style].size;

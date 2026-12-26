@@ -1,0 +1,91 @@
+import { Minus, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Artwork } from '../components/Artwork';
+import { LyricsFinder } from '../components/LyricsFinder';
+import { LyricsProblem } from '../components/LyricsProblem';
+import { LyricsReader } from '../components/LyricsReader';
+import { SeekBar, TransportButtons } from '../components/Transport';
+import { Empty } from '../components/ui';
+import { lyricsSummary, offsetLabel } from '../lib/format';
+import { errorText, ipc } from '../lib/ipc';
+import type { LyricsState } from '../lib/types';
+import { useLiveData } from '../lyrics/useStageData';
+import { notify, useReady } from '../store/app';
+
+export function NowPlayingPage() {
+  const { track, lyrics, offsetMs } = useLiveData();
+  const supported = useReady((s) => s.media.supported);
+  const [finder, setFinder] = useState(false);
+
+  if (!track) {
+    return (
+      <div className="grid h-full place-content-center">
+        <Empty title="No music playing right now.">
+          {supported ? 'Start a song in Spotify, YouTube Music, a browser or any player that shows up in the Windows volume flyout.' : 'Media detection needs Windows 10 or later.'}
+        </Empty>
+      </div>
+    );
+  }
+  const readable = lyrics.status === 'synced' || lyrics.status === 'plain';
+  return (
+    <div className="grid h-full grid-cols-[minmax(220px,320px)_minmax(0,1fr)] gap-10">
+      <div className="flex flex-col justify-center gap-5">
+        <Artwork path={track.artwork?.path} className="w-full rounded-xl shadow-2xl" alt={track.album} />
+        <div>
+          <h1 className="line-clamp-2 font-display text-2xl leading-tight font-semibold tracking-tight">{track.title || 'Untitled'}</h1>
+          <p className="mt-1 truncate text-base text-muted">{track.artist || 'Unknown artist'}</p>
+          {track.album && <p className="truncate text-[13px] text-muted">{track.album}</p>}
+        </div>
+        <SeekBar track={track} />
+        <TransportButtons track={track} size={22} className="self-center" />
+        {track.positionEstimated && <p className="text-[13px] text-muted">{track.appName} doesn't report its position, so timing is counted from the start of the song.</p>}
+      </div>
+      <div className="flex min-h-0 flex-col">
+        <header className="flex min-h-10 shrink-0 items-center justify-between gap-4">
+          <p className="truncate text-[13px] text-muted">
+            {readable && lyricsSummary(lyrics)}
+            {readable && lyrics.source && `, ${lyrics.source}`}
+          </p>
+          <div className="flex shrink-0 items-center gap-1">
+            {lyrics.status === 'synced' && <OffsetControl lyrics={lyrics} />}
+            {readable && (
+              <button className="btn btn-quiet btn-sm" onClick={() => setFinder(true)}>
+                Fix lyrics
+              </button>
+            )}
+          </div>
+        </header>
+        <div className="min-h-0 flex-1">
+          {readable ? (
+            <LyricsReader track={track} lyrics={lyrics} offsetMs={offsetMs} />
+          ) : (
+            <div className="grid h-full place-content-center">
+              <LyricsProblem track={track} lyrics={lyrics} />
+            </div>
+          )}
+        </div>
+      </div>
+      {finder && <LyricsFinder track={track} onClose={() => setFinder(false)} />}
+    </div>
+  );
+}
+
+const STEP = 250;
+
+/** Nudges this song's timing; remembered for next time. */
+function OffsetControl({ lyrics }: { lyrics: LyricsState }) {
+  const set = (ms: number) => ipc.setTrackOffset(lyrics.key, ms).catch((e) => notify(errorText(e)));
+  return (
+    <div className="flex items-center text-[13px]">
+      <button className="btn btn-quiet btn-sm" aria-label="Show lyrics earlier" title="Earlier" onClick={() => set(lyrics.offsetMs - STEP)}>
+        <Minus size={14} />
+      </button>
+      <button className="min-w-[88px] text-center text-muted tabular-nums hover:text-text" title="Reset timing" onClick={() => set(0)}>
+        {offsetLabel(lyrics.offsetMs)}
+      </button>
+      <button className="btn btn-quiet btn-sm" aria-label="Show lyrics later" title="Later" onClick={() => set(lyrics.offsetMs + STEP)}>
+        <Plus size={14} />
+      </button>
+    </div>
+  );
+}
