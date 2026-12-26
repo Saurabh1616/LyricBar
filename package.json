@@ -1,7 +1,7 @@
 {
   "name": "lyricbar",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A floating now-playing bar with live, synchronized lyrics for Windows.",
   "type": "module",
   "scripts": {

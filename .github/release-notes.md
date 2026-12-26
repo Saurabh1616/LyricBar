@@ -1,6 +1,8 @@
-The first release of LyricBar: a floating now-playing bar for Windows with live, synchronized lyrics.
+LyricBar is a floating now-playing bar for Windows with live, synchronized lyrics.
 
-**Download** `LyricBar_1.0.0_x64-setup.exe` (recommended) or the `.msi`. You only need one. Requires Windows 10 version 1809 or later, or Windows 11.
+**Fixed in 1.0.1:** pressing play/pause twice in quick succession could ignore the second press. LyricBar now checks that the player reacted and repeats the request if it didn't. To update, install over the old version; your settings stay.
+
+**Download** `LyricBar_1.0.1_x64-setup.exe` (recommended) or the `.msi`. You only need one. Requires Windows 10 version 1809 or later, or Windows 11.
 
 The installers are not code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 

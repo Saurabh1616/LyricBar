@@ -8,7 +8,7 @@ Built with Tauri 2, Rust, React and TypeScript.
 
 ## Install
 
-Download `LyricBar_1.0.0_x64-setup.exe` (or the `.msi`) from the [Releases](../../releases) page and run it. You need Windows 10 version 1809 or later, or Windows 11. The installer adds Microsoft's WebView2 runtime if it is missing.
+Download the file ending in `-setup.exe` (or the `.msi`) from the [Releases](../../releases) page and run it. You need Windows 10 version 1809 or later, or Windows 11. The installer adds Microsoft's WebView2 runtime if it is missing.
 
 The installers are not code-signed, so SmartScreen may warn on first run. Choose **More info**, then **Run anyway**, or build it yourself.
 

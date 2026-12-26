@@ -22,6 +22,7 @@
 | 16 | System tray | **By hand.** Automatic only for running on after the window closes. |
 | 17 | Shortcuts | Automatic: end-to-end presses the real keys |
 | 18 | Offline | Automatic: end-to-end blocks the app in the firewall |
+| 19 | Play and pause controls | Automatic: end-to-end presses the control 20 times in quick succession |
 
 ## Measured on Windows
 
