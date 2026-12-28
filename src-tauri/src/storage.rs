@@ -84,6 +84,35 @@ pub struct CacheStats {
     pub artwork_bytes: u64,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TopItem {
+    pub name: String,
+    pub subtitle: String,
+    pub artwork_path: Option<String>,
+    pub plays: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SourceCount {
+    pub app_name: String,
+    pub plays: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListeningStats {
+    pub total_plays: i64,
+    pub total_minutes: i64,
+    pub unique_tracks: i64,
+    pub unique_artists: i64,
+    pub synced_count: i64,
+    pub top_tracks: Vec<TopItem>,
+    pub top_artists: Vec<TopItem>,
+    pub sources: Vec<SourceCount>,
+}
+
 pub struct NewHistory<'a> {
     pub key: &'a str,
     pub title: &'a str,
@@ -294,6 +323,54 @@ impl Storage {
             own_lyrics_count: count("SELECT COUNT(*) FROM lyrics WHERE origin != 'provider'")?,
             history_count: count("SELECT COUNT(*) FROM history")?,
             artwork_bytes,
+        })
+    }
+
+    pub fn listening_stats(&self) -> AppResult<ListeningStats> {
+        let db = self.db();
+        let count = |sql: &str| db.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap_or(0);
+        let total_plays = count("SELECT COUNT(*) FROM history");
+        let total_ms = count("SELECT COALESCE(SUM(CASE WHEN duration_ms > 0 THEN duration_ms ELSE 180000 END), 0) FROM history");
+        let unique_tracks = count("SELECT COUNT(DISTINCT key) FROM history");
+        let unique_artists = count("SELECT COUNT(DISTINCT lower(artist)) FROM history WHERE artist != ''");
+        let synced_count = count("SELECT COUNT(DISTINCT h.key) FROM history h JOIN lyrics l ON l.key = h.key WHERE l.synced IS NOT NULL");
+
+        let mut tt = db.prepare(
+            "SELECT title, artist, MAX(artwork_path), COUNT(*) AS c FROM history
+             GROUP BY key ORDER BY c DESC, MAX(played_at) DESC LIMIT 6",
+        )?;
+        let top_tracks = tt
+            .query_map([], |r| {
+                Ok(TopItem { name: r.get(0)?, subtitle: r.get(1)?, artwork_path: r.get(2)?, plays: r.get(3)? })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let mut ta = db.prepare(
+            "SELECT artist, '', MAX(artwork_path), COUNT(*) AS c FROM history
+             WHERE artist != '' GROUP BY lower(artist) ORDER BY c DESC, MAX(played_at) DESC LIMIT 6",
+        )?;
+        let top_artists = ta
+            .query_map([], |r| {
+                Ok(TopItem { name: r.get(0)?, subtitle: r.get(1)?, artwork_path: r.get(2)?, plays: r.get(3)? })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let mut sc = db.prepare(
+            "SELECT app_name, COUNT(*) AS c FROM history GROUP BY app_name ORDER BY c DESC LIMIT 6",
+        )?;
+        let sources = sc
+            .query_map([], |r| Ok(SourceCount { app_name: r.get(0)?, plays: r.get(1)? }))?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(ListeningStats {
+            total_plays,
+            total_minutes: total_ms / 60_000,
+            unique_tracks,
+            unique_artists,
+            synced_count,
+            top_tracks,
+            top_artists,
+            sources,
         })
     }
 }

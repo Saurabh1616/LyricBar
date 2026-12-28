@@ -1,9 +1,10 @@
 // Regenerates docs/screenshots from the real UI with a public-domain test song.
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { open, settings, SIZES, start } from './harness.mjs';
 
-const out = new URL('../../docs/screenshots/', import.meta.url).pathname;
+const out = fileURLToPath(new URL('../../docs/screenshots/', import.meta.url));
 mkdirSync(out, { recursive: true });
 const app = await start();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' });
@@ -18,7 +19,7 @@ const styles = Object.entries(SIZES).map(([style, [w, h]]) => async () => {
   await p.screenshot({ path: `${out}style-${style}.png` });
   await p.context().close();
 });
-const pages = [['Overview', 'overview'], ['Now playing', 'now-playing'], ['Lyrics Studio', 'studio'], ['Themes', 'themes'], ['History', 'history'], ['Settings', 'settings']].map(([name, file]) => async () => {
+const pages = [['Overview', 'overview'], ['Now playing', 'now-playing'], ['Discover', 'discover'], ['Library', 'library'], ['Queue', 'queue'], ['Stats', 'stats'], ['Lyrics Studio', 'studio'], ['Themes', 'themes'], ['History', 'history'], ['Settings', 'settings']].map(([name, file]) => async () => {
   const p = await open(browser, app, { viewport: { width: 1120, height: 740 }, scale: 2, settings: settings(app.presets.midnight) });
   await p.getByRole('button', { name, exact: true }).click();
   if (file === 'studio') await p.getByRole('radio', { name: 'Cinematic' }).click();

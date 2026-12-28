@@ -25,8 +25,13 @@ pub fn on_reading(app: &AppHandle, raw: Vec<RawSession>) {
         return;
     }
     log::debug!("media: {changes:?}");
-    let media = state.media.state();
+    let media = state.effective_media();
     let _ = app.emit(events::MEDIA, &media);
+
+    // If the built-in player is currently playing, don't overwrite its history or lyrics with GSMTC.
+    if state.player.is_active() {
+        return;
+    }
 
     if let Some(a) = media.active.as_ref().filter(|a| !a.title.is_empty()) {
         let artwork = a.artwork.as_ref().map(|w| w.path.as_str());
@@ -59,6 +64,51 @@ pub fn on_reading(app: &AppHandle, raw: Vec<RawSession>) {
     tray::sync(app);
 }
 
+/// Called by the built-in YouTube Music player whenever its track or play state changes.
+pub fn on_builtin(app: &AppHandle, np: NowPlaying) {
+    let state = app.state::<AppState>();
+    let prev_key = state
+        .builtin_active
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .map(|a| a.key.clone());
+    let track_changed = prev_key.as_deref() != Some(np.key.as_str());
+    *state.builtin_active.lock().unwrap_or_else(|e| e.into_inner()) = Some(np.clone());
+
+    let media = state.effective_media();
+    let _ = app.emit(events::MEDIA, &media);
+
+    if track_changed && !np.title.is_empty() {
+        let artwork = np.artwork.as_ref().map(|w| w.path.as_str());
+        if let Err(e) = state.storage.add_history(&NewHistory {
+            key: &np.key,
+            title: &np.title,
+            artist: &np.artist,
+            album: &np.album,
+            app_name: &np.app_name,
+            artwork_path: artwork,
+            duration_ms: np.duration_ms,
+            played_at: now_ms(),
+        }) {
+            log::warn!("history: {e}");
+        }
+        load_lyrics(app, false);
+    }
+    overlay::sync_visibility(app);
+    tray::sync(app);
+}
+
+pub fn clear_builtin(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    *state.builtin_active.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    let media = state.effective_media();
+    let _ = app.emit(events::MEDIA, &media);
+    load_lyrics(app, false);
+    overlay::sync_visibility(app);
+    tray::sync(app);
+}
+
 fn query(a: &NowPlaying) -> TrackQuery {
     TrackQuery { title: a.title.clone(), artist: a.artist.clone(), album: a.album.clone(), duration_ms: a.duration_ms }
 }
@@ -72,7 +122,7 @@ pub fn publish_lyrics(app: &AppHandle, lyrics: LyricsState) {
 pub fn load_lyrics(app: &AppHandle, force: bool) {
     let state = app.state::<AppState>();
     let generation = state.lyrics_generation.fetch_add(1, Ordering::SeqCst) + 1;
-    let Some(active) = state.media.state().active else {
+    let Some(active) = state.effective_media().active else {
         publish_lyrics(app, LyricsState::empty("", LyricsStatus::Idle));
         return;
     };
@@ -92,7 +142,7 @@ pub fn load_lyrics(app: &AppHandle, force: bool) {
         tokio::time::sleep(SETTLE).await;
         while current() {
             // Read again: album and duration may have arrived meanwhile.
-            let Some(active) = state.media.state().active.filter(|a| a.key == key) else { return };
+            let Some(active) = state.effective_media().active.filter(|a| a.key == key) else { return };
             let lyrics = state.lyrics.fetch(&key, &query(&active)).await;
             if !current() {
                 return;

@@ -1,5 +1,7 @@
+import { Heart } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Artwork } from '../components/Artwork';
+import { SleepTimerMenu } from '../components/SleepTimerMenu';
 import { TransportButtons } from '../components/Transport';
 import { Empty, PageTitle, Select, SwitchRow } from '../components/ui';
 import { lyricsSummary, STATUS_TEXT } from '../lib/format';
@@ -9,18 +11,20 @@ import { STYLE_INFO } from '../lib/presets';
 import { STYLES, type Geometry } from '../lib/types';
 import { LyricStage } from '../lyrics/LyricStage';
 import { useLiveData } from '../lyrics/useStageData';
-import { notify, updateSettings, useReady } from '../store/app';
+import { notify, toggleLikeTrack, trackToSong, updateSettings, useReady } from '../store/app';
 
 export function Overview() {
   const settings = useReady((s) => s.settings);
   const { active: track, supported } = useReady((s) => s.media);
   const lyrics = useReady((s) => s.lyrics);
   const { overlay } = settings;
+  const library = useReady((s) => s.library);
+  const liked = track ? !!library?.liked.some((s) => s.id === trackToSong(track).id) : false;
   return (
     <div className="flex h-full flex-col">
       {track ? (
         <header className="mb-6 flex items-center gap-5">
-          <Artwork path={track.artwork?.path} className="size-24 rounded-xl" alt={track.album} />
+          <Artwork path={track.artwork?.path} className="size-24 rounded-2xl shadow-2xl" alt={track.album} />
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-display text-[30px] leading-tight font-semibold tracking-tight">{track.title || 'Untitled'}</h1>
             <p className="truncate text-base text-muted">{track.artist || 'Unknown artist'}</p>
@@ -29,7 +33,17 @@ export function Overview() {
               {lyrics.source && ` from ${lyrics.source === 'Imported' ? 'your file' : lyrics.source === 'Edited' ? 'your edit' : lyrics.source}`}
             </p>
           </div>
-          <TransportButtons track={track} size={20} />
+          <div className="flex items-center gap-1.5">
+            <SleepTimerMenu />
+            <button
+              aria-label={liked ? 'Unlike track' : 'Like track'}
+              onClick={() => void toggleLikeTrack(track)}
+              className={`grid size-9 place-items-center rounded-full transition-colors hover:bg-raised ${liked ? 'text-accent' : 'text-muted hover:text-text'}`}
+            >
+              <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
+            </button>
+            <TransportButtons track={track} size={20} />
+          </div>
         </header>
       ) : (
         <PageTitle>{supported ? 'No music playing right now.' : 'Media detection needs Windows'}</PageTitle>

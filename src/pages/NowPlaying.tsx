@@ -1,16 +1,18 @@
-import { Minus, Plus } from 'lucide-react';
+import { Heart, Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Artwork } from '../components/Artwork';
 import { LyricsFinder } from '../components/LyricsFinder';
 import { LyricsProblem } from '../components/LyricsProblem';
 import { LyricsReader } from '../components/LyricsReader';
+import { SleepTimerMenu } from '../components/SleepTimerMenu';
 import { SeekBar, TransportButtons } from '../components/Transport';
 import { Empty } from '../components/ui';
+import { VisualizerBars } from '../components/VisualizerBars';
 import { lyricsSummary, offsetLabel } from '../lib/format';
 import { errorText, ipc } from '../lib/ipc';
 import type { LyricsState } from '../lib/types';
 import { useLiveData } from '../lyrics/useStageData';
-import { notify, useReady } from '../store/app';
+import { notify, toggleLikeTrack, trackToSong, useReady } from '../store/app';
 
 export function NowPlayingPage() {
   const { track, lyrics, offsetMs } = useLiveData();
@@ -27,17 +29,32 @@ export function NowPlayingPage() {
     );
   }
   const readable = lyrics.status === 'synced' || lyrics.status === 'plain';
+  const library = useReady((s) => s.library);
+  const liked = !!library?.liked.some((s) => s.id === trackToSong(track).id);
   return (
     <div className="grid h-full grid-cols-[minmax(220px,320px)_minmax(0,1fr)] gap-10">
       <div className="flex flex-col justify-center gap-5">
-        <Artwork path={track.artwork?.path} className="w-full rounded-xl shadow-2xl" alt={track.album} />
-        <div>
-          <h1 className="line-clamp-2 font-display text-2xl leading-tight font-semibold tracking-tight">{track.title || 'Untitled'}</h1>
-          <p className="mt-1 truncate text-base text-muted">{track.artist || 'Unknown artist'}</p>
-          {track.album && <p className="truncate text-[13px] text-muted">{track.album}</p>}
+        <Artwork path={track.artwork?.path} className="w-full rounded-2xl shadow-2xl" alt={track.album} />
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="line-clamp-2 font-display text-2xl leading-tight font-semibold tracking-tight">{track.title || 'Untitled'}</h1>
+            <p className="mt-1 truncate text-base text-muted">{track.artist || 'Unknown artist'}</p>
+            {track.album && <p className="truncate text-[13px] text-muted">{track.album}</p>}
+          </div>
+          <button
+            aria-label={liked ? 'Unlike track' : 'Like track'}
+            onClick={() => void toggleLikeTrack(track)}
+            className={`mt-1 grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-raised ${liked ? 'text-accent' : 'text-muted hover:text-text'}`}
+          >
+            <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
+          </button>
         </div>
         <SeekBar track={track} />
-        <TransportButtons track={track} size={22} className="self-center" />
+        <div className="flex items-center justify-between gap-3">
+          <VisualizerBars playing={track.status === 'playing'} height={18} />
+          <TransportButtons track={track} size={22} />
+          <SleepTimerMenu compact />
+        </div>
         {track.positionEstimated && <p className="text-[13px] text-muted">{track.appName} doesn't report its position, so timing is counted from the start of the song.</p>}
       </div>
       <div className="flex min-h-0 flex-col">

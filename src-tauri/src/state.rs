@@ -10,30 +10,37 @@ use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::error::AppResult;
+use crate::library::LibraryStore;
 use crate::lyrics::service::LyricsService;
 use crate::lyrics::{LyricsState, LyricsStatus};
 use crate::media::engine::Preferences;
 use crate::media::service::MediaService;
+use crate::player::PlayerService;
 use crate::settings::{Settings, ShortcutAction};
 use crate::storage::Storage;
-use crate::{autostart, now_playing, overlay, shortcuts, tray};
+use crate::{autostart, now_playing, overlay, shortcuts, stream, tray};
 
 pub mod events {
     pub const MEDIA: &str = "media";
     pub const LYRICS: &str = "lyrics";
     pub const SETTINGS: &str = "settings";
     pub const SHORTCUTS: &str = "shortcuts";
+    pub const LIBRARY: &str = "library";
+    pub const TOAST: &str = "toast";
 }
 
 const SAVE_DELAY: Duration = Duration::from_millis(400);
 
 pub struct AppState {
     pub storage: Arc<Storage>,
+    pub library: LibraryStore,
+    pub player: PlayerService,
     pub media: MediaService,
     pub lyrics: LyricsService,
     pub artwork_dir: PathBuf,
     settings: RwLock<Settings>,
     current_lyrics: Mutex<LyricsState>,
+    pub builtin_active: Mutex<Option<crate::media::engine::NowPlaying>>,
     /// Actions whose shortcut couldn't be registered, with the reason.
     pub shortcut_errors: Mutex<BTreeMap<ShortcutAction, String>>,
     pub overlay: overlay::OverlayState,
@@ -42,19 +49,34 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(storage: Arc<Storage>, lyrics: LyricsService, artwork_dir: PathBuf) -> Self {
+    pub fn new(storage: Arc<Storage>, library: LibraryStore, lyrics: LyricsService, artwork_dir: PathBuf) -> Self {
+        let settings = storage.load_settings();
+        stream::LIGHT.store(settings.performance.lightweight, Ordering::Relaxed);
         Self {
-            settings: RwLock::new(storage.load_settings()),
+            settings: RwLock::new(settings),
             storage,
+            library,
+            player: PlayerService::new(),
             media: MediaService::new(),
             lyrics,
             artwork_dir,
             current_lyrics: Mutex::new(LyricsState::empty("", LyricsStatus::Idle)),
+            builtin_active: Mutex::new(None),
             shortcut_errors: Mutex::default(),
             overlay: Default::default(),
             lyrics_generation: AtomicU64::new(0),
             save_generation: AtomicU64::new(0),
         }
+    }
+
+    pub fn effective_media(&self) -> crate::media::engine::MediaState {
+        let mut ms = self.media.state();
+        let builtin = self.builtin_active.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        if let Some(b) = builtin {
+            ms.supported = true;
+            ms.active = Some(b);
+        }
+        ms
     }
 
     pub fn settings(&self) -> Settings {
@@ -106,6 +128,21 @@ pub fn update(app: &AppHandle, change: impl FnOnce(&Settings) -> AppResult<Setti
     }
     if old.lyrics.online != new.lyrics.online {
         now_playing::load_lyrics(app, false);
+    }
+    if old.performance.lightweight != new.performance.lightweight {
+        stream::LIGHT.store(new.performance.lightweight, Ordering::Relaxed);
+    }
+    if old.audio.even_volume != new.audio.even_volume {
+        state.player.set_even_volume(new.audio.even_volume);
+    }
+    if old.audio.crossfade_secs != new.audio.crossfade_secs {
+        state.player.set_crossfade(new.audio.crossfade_secs);
+    }
+    if old.audio.autoplay_radio != new.audio.autoplay_radio {
+        state.player.set_autoplay(new.audio.autoplay_radio);
+    }
+    if (old.audio.volume - new.audio.volume).abs() > 0.001 {
+        state.player.set_volume(new.audio.volume as f32);
     }
     tray::sync(app);
     // `overlay::apply` may have moved the window, so read again.

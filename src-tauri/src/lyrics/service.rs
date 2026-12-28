@@ -11,6 +11,7 @@ use crate::storage::{Origin, Storage, StoredLyrics};
 
 pub struct LyricsService {
     provider: Box<dyn LyricsProvider>,
+    fallback: Option<Box<dyn LyricsProvider>>,
     storage: Arc<Storage>,
     /// No requests before this time, set by a rate-limit response.
     blocked_until: AtomicI64,
@@ -26,7 +27,12 @@ pub struct LookupOptions {
 
 impl LyricsService {
     pub fn new(provider: Box<dyn LyricsProvider>, storage: Arc<Storage>) -> Self {
-        Self { provider, storage, blocked_until: AtomicI64::new(0) }
+        Self { provider, fallback: None, storage, blocked_until: AtomicI64::new(0) }
+    }
+
+    pub fn with_fallback(mut self, fallback: Box<dyn LyricsProvider>) -> Self {
+        self.fallback = Some(fallback);
+        self
     }
 
     /// Seconds until the provider may be asked again.
@@ -61,8 +67,22 @@ impl LyricsService {
         }
         match self.provider.find(query).await {
             Ok(found) => {
-                let stored = match found {
-                    Some(c) => self.stored(c, Origin::Provider),
+                let (chosen, source_name) = match found {
+                    Some(c) => (Some(c), self.provider.name()),
+                    None => match &self.fallback {
+                        Some(fb) => match fb.find(query).await {
+                            Ok(Some(fc)) => (Some(fc), fb.name()),
+                            _ => (None, self.provider.name()),
+                        },
+                        None => (None, self.provider.name()),
+                    },
+                };
+                let stored = match chosen {
+                    Some(c) => {
+                        let mut st = self.stored(c, Origin::Provider);
+                        st.provider = source_name.into();
+                        st
+                    }
                     None => StoredLyrics {
                         synced: None,
                         plain: None,

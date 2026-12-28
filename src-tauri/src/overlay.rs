@@ -10,7 +10,7 @@ use tauri::{
 
 use crate::error::{AppError, AppResult};
 use crate::media::PlaybackStatus;
-use crate::settings::{Point, Settings};
+use crate::settings::{DisplayStyle, NotchEdge, Point, Settings};
 use crate::state::{self, AppState};
 
 pub const LABEL: &str = "overlay";
@@ -248,7 +248,11 @@ pub fn apply(app: &AppHandle, old: &Settings, new: &Settings) {
         if old.overlay.click_through != new.overlay.click_through {
             w.set_ignore_cursor_events(new.overlay.click_through)?;
         }
-        if old.overlay_size() != new.overlay_size() {
+        if old.style != new.style && new.style == DisplayStyle::Notch {
+            set_notch_expanded(app, new.notch.pinned)?;
+        } else if old.notch != new.notch && new.style == DisplayStyle::Notch {
+            set_notch_expanded(app, new.notch.pinned)?;
+        } else if old.overlay_size() != new.overlay_size() && new.style != DisplayStyle::Notch {
             resize_in_place(app, &w, new)?;
         }
         Ok(())
@@ -257,6 +261,49 @@ pub fn apply(app: &AppHandle, old: &Settings, new: &Settings) {
         log::warn!("overlay: {e}");
     }
     sync_visibility(app);
+}
+
+/// Positions and resizes the overlay window when in Edge Notch mode.
+pub fn set_notch_expanded(app: &AppHandle, expanded: bool) -> AppResult<()> {
+    let Some(w) = window(app) else { return Ok(()) };
+    let settings = app.state::<AppState>().settings();
+    if settings.style != DisplayStyle::Notch {
+        return Ok(());
+    }
+    let (pos, cur_size) = rect_of(&w)?;
+    let m = monitor_for(&w, pos, cur_size)?;
+    let f = m.scale_factor();
+    let area = m.work_area();
+    let scale = settings.notch.size.clamp(1.0, 1.5);
+    let (lw, lh) = if expanded {
+        (340.0, 480.0)
+    } else if settings.notch.edge == NotchEdge::Top {
+        let w = if settings.notch.show_lyrics { 340.0 } else { 190.0 };
+        (w * scale, 44.0 * scale)
+    } else {
+        let h = if settings.notch.show_lyrics { 250.0 } else { 150.0 };
+        (50.0 * scale, h * scale)
+    };
+    let size = LogicalSize::new(lw, lh).to_physical::<u32>(f);
+    let pct = settings.notch.position_pct.clamp(0.05, 0.95);
+    let target = match settings.notch.edge {
+        NotchEdge::Top => {
+            let free_x = (area.size.width as i32 - size.width as i32).max(0);
+            PhysicalPosition::new(area.position.x + (free_x as f64 * pct) as i32, m.position().y)
+        }
+        NotchEdge::Left => {
+            let free_y = (area.size.height as i32 - size.height as i32).max(0);
+            PhysicalPosition::new(m.position().x, area.position.y + (free_y as f64 * pct) as i32)
+        }
+        NotchEdge::Right => {
+            let free_y = (area.size.height as i32 - size.height as i32).max(0);
+            PhysicalPosition::new(
+                m.position().x + m.size().width as i32 - size.width as i32,
+                area.position.y + (free_y as f64 * pct) as i32,
+            )
+        }
+    };
+    place(app, &w, target, size)
 }
 
 /// Changes the size but keeps the centre and the edge nearest the screen
@@ -285,7 +332,7 @@ pub fn sync_visibility(app: &AppHandle) {
     let Some(w) = window(app) else { return };
     let st = app.state::<AppState>();
     let o = st.settings().overlay;
-    let idle = st.media.state().active.is_none_or(|a| a.status == PlaybackStatus::Stopped);
+    let idle = st.effective_media().active.is_none_or(|a| a.status == PlaybackStatus::Stopped);
     let show = o.visible && !(o.hide_when_idle && idle);
     if w.is_visible().unwrap_or(!show) != show {
         let _ = if show { w.show() } else { w.hide() };

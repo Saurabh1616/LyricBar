@@ -1,6 +1,6 @@
 [package]
 name = "lyricbar"
-version = "1.0.1"
+version = "2.0.0"
 description = "A floating now-playing bar with live, synchronized lyrics for Windows."
 repository = "https://github.com/Saurabh1616/LyricBar"
 homepage = "https://github.com/Saurabh1616/LyricBar"
@@ -25,7 +25,8 @@ serde_json = "1"
 thiserror = "2"
 tokio = { version = "1", features = ["time", "sync", "macros"] }
 async-trait = "0.1"
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.12", features = ["json", "blocking"] }
+rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-aac", "symphonia-isomp4"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 serde-saphyr = "3"

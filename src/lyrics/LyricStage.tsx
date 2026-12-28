@@ -35,6 +35,7 @@ const TYPE: Record<DisplayStyle, [scale: number, cqw: number, cqh: number]> = {
   cinematic: [1.9, 7, 16],
   compact: [0.66, 6, 40],
   vertical: [0.92, 10, 8],
+  notch: [0.85, 7, 10],
 };
 
 export function stageAccent(theme: Theme, track: NowPlaying | null): string {
@@ -249,6 +250,25 @@ export function LyricStage({ style, theme, data, options, effects }: Props) {
             {footer}
           </div>
         );
+      case 'notch':
+        return (
+          <div className="flex h-full flex-col gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <Artwork path={track?.artwork?.path} className="size-14 rounded-xl shadow-lg" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-semibold text-(--cur)">{title}</p>
+                <p className="truncate text-[12px] text-(--up)">{track?.artist || 'Play something to begin'}</p>
+              </div>
+              <span className="size-2 rounded-full bg-(--accent)" />
+            </div>
+            {options.showLyrics && (
+              <div className="flex min-h-0 flex-1 flex-col justify-center rounded-xl bg-white/[0.04] p-3" style={type}>
+                {scroller(0.45, true)}
+              </div>
+            )}
+            {progress('w-full')}
+          </div>
+        );
       case 'vertical':
         return (
           <div className="flex h-full flex-col gap-4 p-4">
@@ -268,15 +288,17 @@ export function LyricStage({ style, theme, data, options, effects }: Props) {
     }
   })();
 
+  const glassClass = !bare && theme.glass ? `glass-${theme.glass}` : '';
   return (
     <div
-      className="stage relative h-full w-full overflow-hidden"
+      className={`stage relative h-full w-full overflow-hidden ${glassClass}`}
       data-style={style}
       style={{
         ...vars,
         borderRadius: theme.radius,
         background: bare ? undefined : background(theme, track),
-        boxShadow: bare || theme.shadow === 0 ? undefined : `0 3px 12px rgb(0 0 0 / ${theme.shadow})`,
+        boxShadow: bare || theme.shadow === 0 ? undefined : `0 8px 28px rgb(0 0 0 / ${theme.shadow})`,
+        border: bare ? undefined : '1px solid rgb(255 255 255 / 0.08)',
       }}
     >
       {backdrop && track.artwork && (

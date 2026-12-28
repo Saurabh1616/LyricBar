@@ -4,7 +4,7 @@ import { PageTitle, Row, Section, Segmented, Select, Slider, SwitchRow } from '.
 import { bytes, offsetLabel } from '../lib/format';
 import { errorText, ipc } from '../lib/ipc';
 import type { CacheStats, ShortcutAction } from '../lib/types';
-import { notify, updateSettings, useReady } from '../store/app';
+import { notify, updateSettings, useApp, useReady } from '../store/app';
 
 const ACTIONS: [ShortcutAction, string][] = [
   ['toggleLyrics', 'Show or hide lyrics'],
@@ -12,6 +12,10 @@ const ACTIONS: [ShortcutAction, string][] = [
   ['toggleCompact', 'Switch to compact and back'],
   ['nextStyle', 'Next lyric style'],
   ['toggleClickThrough', 'Click-through on or off'],
+  ['toggleNotch', 'Toggle Edge Notch'],
+  ['toggleLike', 'Like or unlike current song'],
+  ['volumeUp', 'Volume up'],
+  ['volumeDown', 'Volume down'],
 ];
 const STANDARD: Record<ShortcutAction, string> = {
   toggleLyrics: 'Ctrl+Shift+L',
@@ -19,6 +23,10 @@ const STANDARD: Record<ShortcutAction, string> = {
   nextStyle: 'Ctrl+Shift+N',
   toggleOverlay: 'Ctrl+Shift+P',
   toggleClickThrough: 'Ctrl+Shift+F9',
+  toggleNotch: 'Ctrl+Alt+M',
+  toggleLike: 'Ctrl+Alt+L',
+  volumeUp: 'Ctrl+Alt+Up',
+  volumeDown: 'Ctrl+Alt+Down',
 };
 /** Same letters, clear of Chrome's and VS Code's own Ctrl+Shift shortcuts. */
 const ALTERNATE: Record<ShortcutAction, string> = {
@@ -27,6 +35,10 @@ const ALTERNATE: Record<ShortcutAction, string> = {
   nextStyle: 'Ctrl+Alt+Shift+N',
   toggleOverlay: 'Ctrl+Alt+Shift+P',
   toggleClickThrough: 'Ctrl+Alt+Shift+F9',
+  toggleNotch: 'Ctrl+Alt+Shift+Q',
+  toggleLike: 'Ctrl+Alt+Shift+H',
+  volumeUp: 'Ctrl+Alt+Shift+Up',
+  volumeDown: 'Ctrl+Alt+Shift+Down',
 };
 
 export function Settings() {
@@ -34,7 +46,21 @@ export function Settings() {
   const sessions = useReady((st) => st.media.sessions);
   const errors = useReady((st) => st.shortcutErrors);
   const version = useReady((st) => st.version);
-  const { general, media, lyrics, performance, overlay } = s;
+  const { general, media, lyrics, performance, overlay, notch, audio } = s;
+  const updateInfo = useApp((st) => st.updateInfo);
+  const [checking, setChecking] = useState(false);
+  const checkNow = async () => {
+    setChecking(true);
+    try {
+      const info = await ipc.checkUpdate();
+      useApp.setState({ updateInfo: info });
+      notify(info.latest ? `LyricBar v${info.latest} is available` : "You're on the latest version");
+    } catch (e) {
+      notify(errorText(e));
+    } finally {
+      setChecking(false);
+    }
+  };
   const apps = [...new Map(sessions.map((x) => [x.appId, x.appName])).entries()];
   if (media.preferredApp && !apps.some(([id]) => id === media.preferredApp)) apps.push([media.preferredApp, `${media.preferredApp} (closed)`]);
   const ignore = (id: string) => updateSettings({ media: { ignoredApps: [...media.ignoredApps, id], ...(media.preferredApp === id ? { preferredApp: null } : {}) } });
@@ -47,6 +73,64 @@ export function Settings() {
           <SwitchRow label="Open when Windows starts" checked={general.launchAtStartup} onChange={(launchAtStartup) => updateSettings({ general: { launchAtStartup } })} />
           <SwitchRow label="Start minimized" hint="Only the overlay and the tray icon appear." checked={general.startMinimized} onChange={(startMinimized) => updateSettings({ general: { startMinimized } })} />
           <SwitchRow label="Keep running in the background" hint="Closing this window leaves LyricBar in the system tray." checked={general.runInBackground} onChange={(runInBackground) => updateSettings({ general: { runInBackground } })} />
+          <SwitchRow label="Suggest while I type" hint="Sends search text to YouTube Music as you pause typing in Discover." checked={general.suggestWhileTyping ?? true} onChange={(suggestWhileTyping) => updateSettings({ general: { suggestWhileTyping } })} />
+          <SwitchRow label="Check for updates automatically" hint="Asks GitHub Releases once on startup. Sends no personal data." checked={general.autoCheckUpdates ?? true} onChange={(autoCheckUpdates) => updateSettings({ general: { autoCheckUpdates } })} />
+          <Row label="Updates" hint={updateInfo?.latest ? `Version ${updateInfo.latest} is available on GitHub.` : `Current version: ${version}`}>
+            <button className="btn btn-sm" disabled={checking} onClick={() => void checkNow()}>
+              {checking ? 'Checking...' : 'Check now'}
+            </button>
+          </Row>
+        </Section>
+
+        <Section title="Edge Notch">
+          <Row label="Screen edge">
+            <Segmented
+              label="Notch edge"
+              value={notch.edge}
+              options={[
+                { value: 'top', label: 'Top' },
+                { value: 'left', label: 'Left' },
+                { value: 'right', label: 'Right' },
+              ]}
+              onChange={(edge) => updateSettings({ notch: { edge } })}
+            />
+          </Row>
+          <Row label="Size">
+            <Segmented
+              label="Notch size"
+              value={String(notch.size)}
+              options={[
+                { value: '1', label: 'Small' },
+                { value: '1.25', label: 'Medium' },
+                { value: '1.5', label: 'Large' },
+              ]}
+              onChange={(v) => updateSettings({ notch: { size: Number(v) } })}
+            />
+          </Row>
+          <Slider label="Position along edge" value={Math.round(notch.positionPct * 100)} min={5} max={95} step={1} format={(v) => `${v}%`} onChange={(v) => updateSettings({ notch: { positionPct: v / 100 } })} />
+          <SwitchRow label="Show current lyric on notch" checked={notch.showLyrics} onChange={(showLyrics) => updateSettings({ notch: { showLyrics } })} />
+          <SwitchRow label="Show sound bars" checked={notch.showBars} onChange={(showBars) => updateSettings({ notch: { showBars } })} />
+          <SwitchRow label="Glass effect on notch" checked={notch.glass} onChange={(glass) => updateSettings({ notch: { glass } })} />
+          <SwitchRow label="Expand on hover" checked={notch.autoExpand} onChange={(autoExpand) => updateSettings({ notch: { autoExpand } })} />
+          <SwitchRow label="Keep expanded (pinned)" checked={notch.pinned} onChange={(pinned) => updateSettings({ notch: { pinned } })} />
+        </Section>
+
+        <Section title="Audio">
+          <Slider label="Built-in player volume" value={Math.round(audio.volume * 100)} min={0} max={100} step={1} format={(v) => `${v}%`} onChange={(v) => updateSettings({ audio: { volume: v / 100 } })} />
+          <Row label="Crossfade" hint="Smoothly overlaps the end of one track with the start of the next.">
+            <Segmented
+              label="Crossfade"
+              value={String(audio.crossfadeSecs)}
+              options={[
+                { value: '0', label: 'Off' },
+                { value: '3', label: '3 s' },
+                { value: '6', label: '6 s' },
+              ]}
+              onChange={(v) => updateSettings({ audio: { crossfadeSecs: Number(v) } })}
+            />
+          </Row>
+          <SwitchRow label="Even volume" hint="Raises quiet YouTube Music songs to match loud ones." checked={audio.evenVolume} onChange={(evenVolume) => updateSettings({ audio: { evenVolume } })} />
+          <SwitchRow label="Auto-radio" hint="Automatically queues similar tracks when your list ends." checked={audio.autoplayRadio} onChange={(autoplayRadio) => updateSettings({ audio: { autoplayRadio } })} />
         </Section>
 
         <Section title="Overlay">
@@ -151,6 +235,7 @@ export function Settings() {
           </Row>
           <SwitchRow label="Blurred album art" hint="The only effect that uses the GPU noticeably." checked={performance.artworkBackdrop} onChange={(artworkBackdrop) => updateSettings({ performance: { artworkBackdrop } })} />
           <SwitchRow label="Save power on battery" hint="Reduces animation and turns blur off while unplugged." checked={performance.batterySaver} onChange={(batterySaver) => updateSettings({ performance: { batterySaver } })} />
+          <SwitchRow label="Lightweight mode" hint="Turns off glass blur, freezes visualizer bars, and buffers less audio ahead." checked={performance.lightweight ?? false} onChange={(lightweight) => updateSettings({ performance: { lightweight } })} />
         </Section>
 
         <Cache />

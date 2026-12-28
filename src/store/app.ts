@@ -1,14 +1,50 @@
 import { listen } from '@tauri-apps/api/event';
 import { create } from 'zustand';
 import { errorText, ipc, type TransportCommand } from '../lib/ipc';
-import type { DeepPartial, LyricsState, MediaState, Settings, Snapshot } from '../lib/types';
+import type {
+  DeepPartial,
+  LibraryData,
+  LyricsState,
+  MediaState,
+  NowPlaying,
+  PlayerSnapshot,
+  Settings,
+  Snapshot,
+  Song,
+  UpdateInfo,
+} from '../lib/types';
+
+export const DEFAULT_PLAYER: PlayerSnapshot = {
+  active: false,
+  loading: false,
+  playing: false,
+  error: null,
+  current: null,
+  positionMs: 0,
+  durationMs: 0,
+  volume: 0.85,
+  shuffle: false,
+  repeat: 'off',
+  from: '',
+  upcoming: [],
+  hasPrevious: false,
+  hasNext: false,
+  sleepMode: 'off',
+  sleepRemainingSecs: null,
+  sleepFading: false,
+  levels: [0, 0, 0, 0, 0],
+};
+
+export const DEFAULT_LIBRARY: LibraryData = { liked: [], playlists: [] };
 
 interface AppStore extends Partial<Snapshot> {
   notice: { id: number; text: string } | null;
+  toast: { id: number; text: string } | null;
+  updateInfo: UpdateInfo | null;
   loadError: string | null;
 }
 
-export const useApp = create<AppStore>(() => ({ notice: null, loadError: null }));
+export const useApp = create<AppStore>(() => ({ notice: null, toast: null, updateInfo: null, loadError: null }));
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -36,7 +72,6 @@ async function flush() {
     applySettings((await ipc.snapshot()).settings);
   } finally {
     sending = false;
-    // Whatever a slider produced meanwhile goes out as one update.
     if (pending) void flush();
   }
 }
@@ -57,10 +92,37 @@ let noticeId = 0;
 export function notify(text: string) {
   const id = ++noticeId;
   useApp.setState({ notice: { id, text } });
-  setTimeout(() => useApp.getState().notice?.id === id && useApp.setState({ notice: null }), 4500);
+  setTimeout(() => useApp.getState().notice?.id === id && useApp.setState({ notice: null }), 4000);
+}
+
+let toastId = 0;
+export function showToast(text: string) {
+  const id = ++toastId;
+  useApp.setState({ toast: { id, text } });
+  setTimeout(() => useApp.getState().toast?.id === id && useApp.setState({ toast: null }), 2200);
 }
 
 export const transport = (command: TransportCommand) => ipc.transport(command).catch((e) => notify(errorText(e)));
+
+/** Converts a live `NowPlaying` track into a `Song` for liking or playlists. */
+export function trackToSong(track: NowPlaying): Song {
+  return {
+    id: track.key.startsWith('yt:') ? track.key.slice(3) : track.key,
+    title: track.title || 'Untitled',
+    artist: track.artist || track.appName,
+    secs: Math.max(0, Math.round(track.durationMs / 1000)),
+    thumb: track.artwork?.path ?? '',
+  };
+}
+
+export async function toggleLikeTrack(track: NowPlaying) {
+  try {
+    const liked = await ipc.toggleLike(trackToSong(track));
+    notify(liked ? 'Added to Liked songs' : 'Removed from Liked songs');
+  } catch (e) {
+    notify(errorText(e));
+  }
+}
 
 export async function connect() {
   try {
@@ -68,10 +130,23 @@ export async function connect() {
       listen<MediaState>('media', (e) => useApp.setState({ media: e.payload })),
       listen<LyricsState>('lyrics', (e) => useApp.setState({ lyrics: e.payload })),
       listen<Settings>('settings', (e) => applySettings(e.payload)),
+      listen<PlayerSnapshot>('player', (e) => useApp.setState({ player: e.payload })),
+      listen<LibraryData>('library', (e) => useApp.setState({ library: e.payload })),
+      listen<string>('toast', (e) => showToast(e.payload)),
       listen<Snapshot['shortcutErrors']>('shortcuts', (e) => useApp.setState({ shortcutErrors: e.payload })),
     ]);
-    // Listen first, then read, so no change falls between the two.
-    useApp.setState(await ipc.snapshot());
+    const snap = await ipc.snapshot();
+    useApp.setState({
+      ...snap,
+      player: snap.player ?? DEFAULT_PLAYER,
+      library: snap.library ?? DEFAULT_LIBRARY,
+    });
+    if (snap.settings.general?.autoCheckUpdates) {
+      ipc.checkUpdate().then(
+        (info) => useApp.setState({ updateInfo: info }),
+        () => undefined,
+      );
+    }
   } catch (e) {
     useApp.setState({ loadError: errorText(e) });
   }

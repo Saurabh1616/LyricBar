@@ -45,6 +45,16 @@ pub fn create(app: &AppHandle) -> AppResult<()> {
         next: item("next", "Next track")?,
         previous: item("previous", "Previous track")?,
     };
+    let sleep_menu = Submenu::with_id(app, "sleep", "Sleep timer", true)?;
+    for (id, text) in [
+        ("sleep:off", "Off"),
+        ("sleep:15", "15 minutes"),
+        ("sleep:30", "30 minutes"),
+        ("sleep:60", "60 minutes"),
+        ("sleep:end", "End of this song"),
+    ] {
+        sleep_menu.append(&item(id, text)?)?;
+    }
     let menu = Menu::with_items(
         app,
         &[
@@ -53,8 +63,11 @@ pub fn create(app: &AppHandle) -> AppResult<()> {
             &items.overlay,
             &items.lyrics,
             &items.click_through,
+            &item("notch", "Toggle Edge Notch")?,
             &style_menu,
+            &sleep_menu,
             &line()?,
+            &item("like", "Like / unlike song")?,
             &items.play_pause,
             &items.next,
             &items.previous,
@@ -87,12 +100,23 @@ pub fn on_menu(app: &AppHandle, id: &str) {
         "overlay" => shortcuts::run(app, ShortcutAction::ToggleOverlay),
         "lyrics" => shortcuts::run(app, ShortcutAction::ToggleLyrics),
         "clickThrough" => shortcuts::run(app, ShortcutAction::ToggleClickThrough),
+        "notch" => shortcuts::run(app, ShortcutAction::ToggleNotch),
+        "like" => shortcuts::run(app, ShortcutAction::ToggleLike),
         "playPause" => transport(app, TransportCommand::Toggle),
         "next" => transport(app, TransportCommand::Next),
         "previous" => transport(app, TransportCommand::Previous),
         "quit" => app.exit(0),
         _ => {
-            if let Some(style) = id.strip_prefix("style:") {
+            if let Some(sleep) = id.strip_prefix("sleep:") {
+                let mode = match sleep {
+                    "15" => crate::player::SleepTimerMode::Minutes(15),
+                    "30" => crate::player::SleepTimerMode::Minutes(30),
+                    "60" => crate::player::SleepTimerMode::Minutes(60),
+                    "end" => crate::player::SleepTimerMode::EndOfTrack,
+                    _ => crate::player::SleepTimerMode::Off,
+                };
+                app.state::<AppState>().player.set_sleep_timer(mode);
+            } else if let Some(style) = id.strip_prefix("style:") {
                 if let Err(e) = state::patch(app, &json!({ "style": style })) {
                     log::warn!("tray: {e}");
                 }
@@ -106,7 +130,10 @@ pub fn on_menu(app: &AppHandle, id: &str) {
 fn transport(app: &AppHandle, command: TransportCommand) {
     let app = app.clone();
     std::thread::spawn(move || {
-        if let Err(e) = app.state::<AppState>().media.command(command) {
+        let st = app.state::<AppState>();
+        if st.player.is_active() {
+            st.player.command(command);
+        } else if let Err(e) = st.media.command(command) {
             log::info!("tray control: {e}");
         }
     });
@@ -117,7 +144,7 @@ pub fn sync(app: &AppHandle) {
     let Some(items) = app.try_state::<TrayItems>() else { return };
     let state = app.state::<AppState>();
     let s = state.settings();
-    let active = state.media.state().active;
+    let active = state.effective_media().active;
     let _ = items.overlay.set_checked(s.overlay.visible);
     let _ = items.lyrics.set_checked(s.overlay.show_lyrics);
     let _ = items.click_through.set_checked(s.overlay.click_through);
