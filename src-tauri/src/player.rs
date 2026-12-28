@@ -104,7 +104,7 @@ enum Cmd {
     CycleRepeat,
     SetSleepTimer(SleepTimerMode),
     Ended(u64),
-    Loaded { track_gen: u64, song: Song, buf: Arc<Buf>, start_at: Duration, crossfade: bool },
+    Loaded { track_gen: u64, buf: Arc<Buf>, start_at: Duration, crossfade: bool },
     LoadFailed { track_gen: u64, err: String },
     RadioLoaded { for_id: String, songs: Vec<Song> },
 }
@@ -367,7 +367,7 @@ impl Runner {
             .name("yt-resolve".into())
             .spawn(move || match Buf::open(&id) {
                 Ok(buf) => {
-                    let _ = tx.send(Cmd::Loaded { track_gen: g, song, buf, start_at, crossfade });
+                    let _ = tx.send(Cmd::Loaded { track_gen: g, buf, start_at, crossfade });
                 }
                 Err(err) => {
                     let _ = tx.send(Cmd::LoadFailed { track_gen: g, err });
@@ -562,7 +562,7 @@ impl Runner {
                 }
                 self.publish(false);
             }
-            Cmd::Loaded { track_gen: g, song: _, buf, start_at, crossfade } => {
+            Cmd::Loaded { track_gen: g, buf, start_at, crossfade } => {
                 if self.track_gen.load(Ordering::SeqCst) != g {
                     buf.cancel();
                     return;
@@ -693,10 +693,9 @@ impl Runner {
                 }
             }
         }
-        if self.active && !self.paused && self.last_tick.elapsed() >= Duration::from_millis(250) {
-            self.last_tick = Instant::now();
-            self.publish(false);
-        } else if self.sleep_deadline.is_some() && self.last_tick.elapsed() >= Duration::from_secs(1) {
+        let playing_tick = self.active && !self.paused && self.last_tick.elapsed() >= Duration::from_millis(250);
+        let sleep_tick = self.sleep_deadline.is_some() && self.last_tick.elapsed() >= Duration::from_secs(1);
+        if playing_tick || sleep_tick {
             self.last_tick = Instant::now();
             self.publish(false);
         }

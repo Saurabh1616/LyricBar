@@ -248,9 +248,7 @@ pub fn apply(app: &AppHandle, old: &Settings, new: &Settings) {
         if old.overlay.click_through != new.overlay.click_through {
             w.set_ignore_cursor_events(new.overlay.click_through)?;
         }
-        if old.style != new.style && new.style == DisplayStyle::Notch {
-            set_notch_expanded(app, new.notch.pinned)?;
-        } else if old.notch != new.notch && new.style == DisplayStyle::Notch {
+        if new.style == DisplayStyle::Notch && (old.style != new.style || old.notch != new.notch) {
             set_notch_expanded(app, new.notch.pinned)?;
         } else if old.overlay_size() != new.overlay_size() && new.style != DisplayStyle::Notch {
             resize_in_place(app, &w, new)?;

@@ -77,10 +77,6 @@ impl Queue {
         self.all.get(self.at + 1..).unwrap_or_default()
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.all.is_empty()
-    }
-
     pub fn has_previous(&self) -> bool {
         self.at > 0
     }

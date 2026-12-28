@@ -72,6 +72,7 @@ impl LibraryStore {
         self.data.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
+    #[cfg(test)]
     pub fn is_liked(&self, id: &str) -> bool {
         self.data
             .lock()
