@@ -561,20 +561,24 @@ fn album_page(v: &Value) -> Option<Shelf> {
         who(&head["straplineTextOne"]),
         row_thumb(head),
     );
-    let songs = all(v, ROW).into_iter().filter_map(list_row).map(|mut s| {
-        if s.artist.is_empty() {
-            s.artist.clone_from(&artist_name);
-            s.by.clone_from(&page);
-            s.who.clone_from(&them);
-        }
-        if s.thumb.is_empty() {
-            s.thumb.clone_from(&cover);
-        }
-        s
-    });
+    let songs: Vec<Song> = all(v, ROW)
+        .into_iter()
+        .filter_map(list_row)
+        .map(|mut s| {
+            if s.artist.is_empty() {
+                s.artist.clone_from(&artist_name);
+                s.by.clone_from(&page);
+                s.who.clone_from(&them);
+            }
+            if s.thumb.is_empty() {
+                s.thumb.clone_from(&cover);
+            }
+            s
+        })
+        .collect();
     let s = Shelf {
         card: Card { id: String::new(), name: runs(&head["title"]), about: artist_name, thumb: cover },
-        songs: songs.collect(),
+        songs,
         ..Shelf::default()
     };
     (!s.songs.is_empty()).then_some(s)
