@@ -27,8 +27,10 @@
         : [],
     },
     lyrics: { key: playing ? 'k' : '', status: playing ? lyricsStatus : 'idle', lines: lyricsStatus === 'synced' ? lines : [], plain: lyricsStatus === 'plain' ? text.slice(1) : [], source: 'LRCLIB', hasWordTiming: false, offsetMs: 0, message: null },
+    player: { active: false, loading: false, playing: false, error: null, current: null, positionMs: 0, durationMs: 0, volume: 0.85, shuffle: false, repeat: 'off', from: '', upcoming: [], hasPrevious: false, hasNext: false, sleepMode: 'off', sleepRemainingSecs: null, sleepFading: false, levels: [0.2, 0.5, 0.8, 0.4, 0.3] },
+    library: { liked: [{ id: 'demo1', title: track.title, artist: track.artist, secs: 171, thumb: cover }], playlists: [{ id: 1, name: 'Late Night', songs: [{ id: 'demo1', title: track.title, artist: track.artist, secs: 171, thumb: cover }] }] },
     shortcutErrors: { nextStyle: 'Another app is using this shortcut.' },
-    version: '1.0.0',
+    version: '2.0.0',
   };
   const emit = (event, payload) => (listeners[event] ?? []).forEach((id) => callbacks.get(id)?.({ event, id, payload }));
   const merge = (t, p) => {
@@ -64,6 +66,21 @@
       ].filter((h) => (h.title + h.artist).toLowerCase().includes(search.toLowerCase())),
     track_lyrics: () => state.lyrics,
     cache_stats: () => ({ lyricsCount: 214, ownLyricsCount: 3, historyCount: 5, artworkBytes: 8.4e6 }),
+    listening_stats: () => ({
+      totalPlays: 42,
+      totalMinutes: 138,
+      uniqueTracks: 19,
+      uniqueArtists: 11,
+      syncedCount: 16,
+      topTracks: [{ name: track.title, subtitle: track.artist, artworkPath: cover, plays: 8 }],
+      topArtists: [{ name: track.artist, subtitle: '', artworkPath: cover, plays: 12 }],
+      sources: [{ appName: 'Spotify', plays: 28 }, { appName: 'LyricBar Player', plays: 14 }],
+    }),
+    check_update: () => ({ current: '2.0.0', latest: null, url: 'https://github.com/Saurabh1616/LyricBar/releases/latest' }),
+    toggle_like: () => true,
+    yt_search: () => ({ songs: [{ id: 'dQw4w9WgXcQ', title: track.title, artist: track.artist, secs: 171, thumb: cover }], leadArtist: null, artists: [] }),
+    yt_hints: () => ({ words: ['harvest moon'], artists: [], songs: [], albums: [] }),
+    yt_resolve_link: () => null,
     inspect_lyrics: ({ text }) => ({ timedLines: (text.match(/^\[\d+:[0-5]\d/gm) ?? []).length, plainLines: 1, hasWordTiming: false, invalid: /\[\d+:[6-9]\d/.test(text) ? [1] : [] }),
     lyrics_text: () => lines.map((l) => `[00:${String(l.startMs / 1000).padStart(2, '0')}.00] ${l.text}`).join('\n'),
     search_lyrics: () => [

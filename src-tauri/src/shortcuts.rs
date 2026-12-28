@@ -46,7 +46,45 @@ pub fn register(app: &AppHandle) {
     let _ = app.emit(events::SHORTCUTS, errors);
 }
 
+pub fn emit_toast(app: &AppHandle, text: &str) {
+    let _ = app.emit(events::TOAST, text.to_string());
+}
+
 pub fn run(app: &AppHandle, action: ShortcutAction) {
+    let state = app.state::<AppState>();
+    match action {
+        ShortcutAction::ToggleLike => {
+            if let Some(active) = state.effective_media().active {
+                let song = crate::yt::Song {
+                    id: active.key.strip_prefix("yt:").unwrap_or(&active.key).to_string(),
+                    title: active.title.clone(),
+                    artist: active.artist.clone(),
+                    secs: (active.duration_ms.max(0) / 1000) as u32,
+                    thumb: active.artwork.map(|a| a.path).unwrap_or_default(),
+                    ..Default::default()
+                };
+                let (liked, lib) = state.library.toggle_like(song);
+                let _ = app.emit(events::LIBRARY, &lib);
+                emit_toast(app, if liked { "Liked song" } else { "Removed from Liked" });
+            } else {
+                emit_toast(app, "Nothing playing");
+            }
+            return;
+        }
+        ShortcutAction::VolumeUp => {
+            let next = (state.settings().audio.volume + 0.05).clamp(0.0, 1.0);
+            let _ = state::patch(app, &json!({ "audio": { "volume": next } }));
+            emit_toast(app, &format!("Volume {}%", (next * 100.0).round()));
+            return;
+        }
+        ShortcutAction::VolumeDown => {
+            let next = (state.settings().audio.volume - 0.05).clamp(0.0, 1.0);
+            let _ = state::patch(app, &json!({ "audio": { "volume": next } }));
+            emit_toast(app, &format!("Volume {}%", (next * 100.0).round()));
+            return;
+        }
+        _ => {}
+    }
     let result = state::update(app, |s: &Settings| {
         let o = &s.overlay;
         s.patched(&match action {
@@ -58,10 +96,22 @@ pub fn run(app: &AppHandle, action: ShortcutAction) {
                 let style = if s.style == DisplayStyle::Compact { s.previous_style } else { DisplayStyle::Compact };
                 json!({ "style": style.id() })
             }
+            ShortcutAction::ToggleNotch => {
+                let style = if s.style == DisplayStyle::Notch { s.previous_style } else { DisplayStyle::Notch };
+                json!({ "style": style.id() })
+            }
+            ShortcutAction::ToggleLike | ShortcutAction::VolumeUp | ShortcutAction::VolumeDown => unreachable!(),
         })
     });
-    if let Err(e) = result {
-        log::warn!("shortcut: {e}");
+    match result {
+        Ok(s) => match action {
+            ShortcutAction::ToggleLyrics => emit_toast(app, if s.overlay.show_lyrics { "Lyrics on" } else { "Lyrics off" }),
+            ShortcutAction::ToggleClickThrough => emit_toast(app, if s.overlay.click_through { "Click-through on" } else { "Click-through off" }),
+            ShortcutAction::NextStyle => emit_toast(app, s.style.label()),
+            ShortcutAction::ToggleNotch => emit_toast(app, if s.style == DisplayStyle::Notch { "Edge Notch" } else { "Floating Bar" }),
+            _ => {}
+        },
+        Err(e) => log::warn!("shortcut: {e}"),
     }
 }
 

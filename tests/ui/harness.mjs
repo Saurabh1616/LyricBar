@@ -5,7 +5,7 @@ const here = (p) => new URL(p, import.meta.url);
 const backend = readFileSync(here('./backend.js'), 'utf8').trim();
 const cover = `data:image/jpeg;base64,${readFileSync(here('./fixtures/cover.jpg')).toString('base64')}`;
 
-export const SIZES = { bar: [820, 104], karaoke: [760, 260], minimal: [820, 150], classic: [640, 300], floating: [900, 170], cinematic: [900, 420], compact: [440, 74], vertical: [300, 640] };
+export const SIZES = { bar: [820, 104], karaoke: [760, 260], minimal: [820, 150], classic: [640, 300], floating: [900, 170], cinematic: [900, 420], compact: [440, 74], vertical: [300, 640], notch: [340, 480] };
 
 export async function start() {
   const server = await createServer({ logLevel: 'error', server: { port: 0, strictPort: false } });
@@ -23,11 +23,13 @@ export function settings(theme, patch = {}) {
       visible: true, alwaysOnTop: true, clickThrough: false, locked: false, opacity: 1, hideWhenIdle: false, showArtwork: true, showTrack: true, showLyrics: true, showControls: true, showProgress: true,
       position: null, sizes: Object.fromEntries(Object.entries(SIZES).map(([k, [width, height]]) => [k, { width, height }])), ...overlay,
     },
-    general: { launchAtStartup: false, startMinimized: false, runInBackground: true },
+    notch: { edge: 'top', positionPct: 0.5, size: 1.0, showLyrics: true, showBars: true, glass: true, pinned: true, autoExpand: true, coverSize: 'small' },
+    audio: { volume: 0.85, evenVolume: true, crossfadeSecs: 3, autoplayRadio: true, preferBuiltin: false },
+    general: { launchAtStartup: false, startMinimized: false, runInBackground: true, suggestWhileTyping: true, autoCheckUpdates: false },
     media: { preferredApp: null, ignoredApps: [] },
     lyrics: { online: true, offsetMs: 0, retryMissingHours: 24 },
-    performance: { animations: 'full', artworkBackdrop: true, batterySaver: true },
-    shortcuts: { toggleLyrics: 'Ctrl+Shift+L', toggleCompact: 'Ctrl+Shift+M', nextStyle: 'Ctrl+Shift+N', toggleOverlay: 'Ctrl+Shift+P', toggleClickThrough: 'Ctrl+Shift+F9' },
+    performance: { animations: 'full', artworkBackdrop: true, batterySaver: true, lightweight: false },
+    shortcuts: { toggleLyrics: 'Ctrl+Shift+L', toggleCompact: 'Ctrl+Shift+M', nextStyle: 'Ctrl+Shift+N', toggleOverlay: 'Ctrl+Shift+P', toggleClickThrough: 'Ctrl+Shift+F9', toggleNotch: 'Ctrl+Alt+M', toggleLike: 'Ctrl+Alt+L', volumeUp: 'Ctrl+Alt+Up', volumeDown: 'Ctrl+Alt+Down' },
     ...rest,
   };
 }

@@ -1,7 +1,8 @@
 import { Trash2 } from 'lucide-react';
+import { HueBar } from '../components/HueBar';
 import { SaveTheme } from '../components/SaveTheme';
-import { PageTitle } from '../components/ui';
-import { PRESETS } from '../lib/presets';
+import { PageTitle, Segmented } from '../components/ui';
+import { GLASS_MODES, PRESETS } from '../lib/presets';
 import type { Theme } from '../lib/types';
 import { LyricStage, type StageOptions } from '../lyrics/LyricStage';
 import { usePreviewData, type StageData } from '../lyrics/useStageData';
@@ -21,6 +22,20 @@ export function Themes() {
   return (
     <div className="-m-1.5 h-full overflow-y-auto p-1.5 pr-3">
       <PageTitle>Themes</PageTitle>
+      <div className="card mb-6 grid gap-5 p-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+        <div className="max-w-md">
+          <HueBar />
+        </div>
+        <div className="space-y-2">
+          <p className="text-[13px] font-medium">Glass finish</p>
+          <Segmented
+            label="Glass finish"
+            value={settings.theme.glass ?? 'medium'}
+            options={GLASS_MODES}
+            onChange={(glass) => updateSettings({ theme: { glass }, themeId: 'custom' })}
+          />
+        </div>
+      </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
         {PRESETS.map((p) => (
           <Card key={p.id} name={p.name} theme={p.theme} data={data} active={settings.themeId === p.id} onUse={() => use(p.id, p.theme)} />

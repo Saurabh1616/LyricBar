@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { HueBar } from '../components/HueBar';
 import { StagePreview } from '../components/StagePreview';
 import { SaveTheme } from '../components/SaveTheme';
 import { ColorField, Row, Segmented, Select, Slider, Switch } from '../components/ui';
-import { FONTS, overlaySize, STYLE_INFO } from '../lib/presets';
+import { FONTS, GLASS_MODES, overlaySize, STYLE_INFO } from '../lib/presets';
 import { STYLES, type DeepPartial, type DisplayStyle, type Settings, type Theme } from '../lib/types';
 import { usePreviewData } from '../lyrics/useStageData';
 import { updateSettings, useReady } from '../store/app';
@@ -49,7 +50,7 @@ export function Studio() {
           </button>
         </div>
 
-        <div role="radiogroup" aria-label="Preview a style" className="grid grid-cols-4 gap-2 xl:grid-cols-8">
+        <div role="radiogroup" aria-label="Preview a style" className="grid grid-cols-5 gap-2 xl:grid-cols-9">
           {STYLES.map((s) => (
             <button
               key={s}
@@ -125,6 +126,8 @@ function ThemeControls({ theme, tab }: { theme: Theme; tab: Exclude<Tab, 'show'>
   if (tab === 'color') {
     return (
       <>
+        <HueBar />
+        <div className="my-1 border-t border-white/8" />
         <ColorField label="Current line" value={theme.currentColor} onChange={(currentColor) => set({ currentColor })} />
         <ColorField label="Previous lines" value={theme.previousColor} onChange={(previousColor) => set({ previousColor })} />
         <ColorField label="Upcoming lines" value={theme.upcomingColor} onChange={(upcomingColor) => set({ upcomingColor })} />
@@ -160,6 +163,15 @@ function ThemeControls({ theme, tab }: { theme: Theme; tab: Exclude<Tab, 'show'>
   }
   return (
     <>
+      <div className="pb-2">
+        <p className="mb-1.5 text-[13px]">Glass surface</p>
+        <Segmented
+          label="Glass surface"
+          value={theme.glass ?? 'medium'}
+          options={GLASS_MODES}
+          onChange={(glass) => set({ glass })}
+        />
+      </div>
       <Slider label="Background opacity" value={theme.backgroundOpacity} min={0} max={1} step={0.01} format={percent} onChange={(backgroundOpacity) => set({ backgroundOpacity })} />
       <Slider label="Album art blur" value={theme.blur} min={0} max={80} step={2} format={(v) => (v ? px(v) : 'Off')} onChange={(blur) => set({ blur })} />
       <p className="pb-2 text-[13px] text-muted">Shows in Cinematic, and in every panel with an album art gradient.</p>
@@ -193,6 +205,39 @@ function ShowControls({ settings, style }: { settings: Settings; style: DisplayS
       <Slider label="Width" value={size.width} min={220} max={1600} step={10} format={px} onChange={(width) => resize({ width })} />
       <Slider label="Height" value={size.height} min={48} max={1000} step={2} format={px} onChange={(height) => resize({ height })} />
       <p className="text-[13px] text-muted">Each style keeps its own size. You can also drag the overlay's edges.</p>
+      {style === 'notch' && (
+        <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
+          <p className="text-[13px] font-semibold text-accent">Edge Notch</p>
+          <Segmented
+            label="Notch edge"
+            value={settings.notch.edge}
+            options={[
+              { value: 'top', label: 'Top' },
+              { value: 'left', label: 'Left' },
+              { value: 'right', label: 'Right' },
+            ]}
+            onChange={(edge) => updateSettings({ notch: { edge } })}
+          />
+          <Segmented
+            label="Notch cover"
+            value={settings.notch.coverSize}
+            options={[
+              { value: 'small', label: 'Small cover' },
+              { value: 'large', label: 'Large cover' },
+            ]}
+            onChange={(coverSize) => updateSettings({ notch: { coverSize } })}
+          />
+          <Row label="Show lyrics on notch">
+            <Switch label="Show lyrics on notch" checked={settings.notch.showLyrics} onChange={(showLyrics) => updateSettings({ notch: { showLyrics } })} />
+          </Row>
+          <Row label="Sound bars">
+            <Switch label="Sound bars" checked={settings.notch.showBars} onChange={(showBars) => updateSettings({ notch: { showBars } })} />
+          </Row>
+          <Row label="Keep expanded (pinned)">
+            <Switch label="Keep expanded" checked={settings.notch.pinned} onChange={(pinned) => updateSettings({ notch: { pinned } })} />
+          </Row>
+        </div>
+      )}
     </>
   );
 }
@@ -211,6 +256,7 @@ function StyleGlyph({ style }: { style: DisplayStyle }) {
     cinematic: [frame(4, 2, 56, 32), bar(9, 11, 40, true, 6), bar(9, 20, 22), art(9, 26, 5)],
     compact: [frame(14, 13, 36, 10), art(16, 15, 6), bar(25, 16, 20, true)],
     vertical: [frame(22, 1, 20, 34), art(28, 4, 8), bar(25, 15, 14, true), bar(25, 20, 12), bar(25, 25, 14), bar(25, 30, 9)],
+    notch: [frame(18, 1, 28, 7), frame(14, 10, 36, 25), art(18, 14, 8), bar(29, 15, 16, true), bar(29, 20, 12), bar(18, 28, 28)],
   }[style];
   return (
     <svg viewBox="0 0 64 36" className="mx-auto h-9 max-w-full" aria-hidden>

@@ -66,7 +66,7 @@ test('plain lyrics are labelled, never highlighted', async () => {
 });
 test('every page opens without errors', async () => {
   const p = await open(browser, app, main);
-  for (const name of ['Overview', 'Now playing', 'Lyrics Studio', 'Themes', 'History', 'Settings']) {
+  for (const name of ['Overview', 'Now playing', 'Discover', 'Library', 'Queue', 'Lyrics Studio', 'Themes', 'Stats', 'History', 'Settings']) {
     await nav(p, name);
     await p.waitForTimeout(150);
     const wide = await p.evaluate(() => document.querySelector('main').scrollWidth > document.querySelector('main').clientWidth);
@@ -76,7 +76,7 @@ test('every page opens without errors', async () => {
 });
 test('pages fit the smallest window', async () => {
   const p = await open(browser, app, { ...main, viewport: { width: 860, height: 580 } });
-  for (const name of ['Overview', 'Now playing', 'Lyrics Studio', 'Themes', 'History', 'Settings']) {
+  for (const name of ['Overview', 'Now playing', 'Discover', 'Library', 'Queue', 'Lyrics Studio', 'Themes', 'Stats', 'History', 'Settings']) {
     await nav(p, name);
     await p.waitForTimeout(150);
     const wide = await p.evaluate(() => ((m) => m.scrollWidth > m.clientWidth)(document.querySelector('main')));
@@ -110,10 +110,10 @@ test('clicking a line seeks to it', async () => {
 test('styles preview before they apply', async () => {
   const p = await open(browser, app, main);
   await nav(p, 'Lyrics Studio');
-  for (const name of ['Karaoke', 'Minimal', 'Classic', 'Floating', 'Cinematic', 'Compact', 'Vertical']) await p.getByRole('radio', { name }).click();
+  for (const name of ['Karaoke', 'Minimal', 'Classic', 'Floating', 'Cinematic', 'Compact', 'Vertical', 'Edge Notch']) await p.getByRole('radio', { name }).click();
   assert(!(await calls(p, 'update_settings')).length, 'preview changed settings');
   await p.getByRole('button', { name: 'Use this style' }).click();
-  assert((await calls(p, 'update_settings'))[0].patch.style === 'vertical', 'not applied');
+  assert((await calls(p, 'update_settings'))[0].patch.style === 'notch', 'not applied');
 });
 test('sliders change the theme and mark it custom', async () => {
   const p = await open(browser, app, main);

@@ -111,8 +111,33 @@ export const STYLES = [
   'cinematic',
   'compact',
   'vertical',
+  'notch',
 ] as const;
 export type DisplayStyle = (typeof STYLES)[number];
+
+export type GlassMode = 'none' | 'clear' | 'medium' | 'frosted';
+export type NotchEdge = 'top' | 'left' | 'right';
+export type CoverSize = 'small' | 'large';
+
+export interface NotchSettings {
+  edge: NotchEdge;
+  positionPct: number;
+  size: number;
+  showLyrics: boolean;
+  showBars: boolean;
+  glass: boolean;
+  pinned: boolean;
+  autoExpand: boolean;
+  coverSize: CoverSize;
+}
+
+export interface AudioSettings {
+  volume: number;
+  evenVolume: boolean;
+  crossfadeSecs: number;
+  autoplayRadio: boolean;
+  preferBuiltin: boolean;
+}
 
 export interface Size {
   width: number;
@@ -133,6 +158,7 @@ export interface Theme {
   accent: string;
   accentFromArtwork: boolean;
   gradient: { kind: 'none' | 'linear' | 'artwork'; from: string; to: string; angle: number };
+  glass: GlassMode;
   backgroundOpacity: number;
   blur: number;
   radius: number;
@@ -147,7 +173,16 @@ export interface SavedTheme {
   theme: Theme;
 }
 
-export type ShortcutAction = 'toggleLyrics' | 'toggleCompact' | 'nextStyle' | 'toggleOverlay' | 'toggleClickThrough';
+export type ShortcutAction =
+  | 'toggleLyrics'
+  | 'toggleCompact'
+  | 'nextStyle'
+  | 'toggleOverlay'
+  | 'toggleClickThrough'
+  | 'toggleNotch'
+  | 'toggleLike'
+  | 'volumeUp'
+  | 'volumeDown';
 
 export interface Settings {
   style: DisplayStyle;
@@ -167,13 +202,21 @@ export interface Settings {
     position: { x: number; y: number } | null;
     sizes: Partial<Record<DisplayStyle, Size>>;
   };
+  notch: NotchSettings;
+  audio: AudioSettings;
   theme: Theme;
   themeId: string;
   savedThemes: SavedTheme[];
-  general: { launchAtStartup: boolean; startMinimized: boolean; runInBackground: boolean };
+  general: {
+    launchAtStartup: boolean;
+    startMinimized: boolean;
+    runInBackground: boolean;
+    suggestWhileTyping: boolean;
+    autoCheckUpdates: boolean;
+  };
   media: { preferredApp: string | null; ignoredApps: string[] };
   lyrics: { online: boolean; offsetMs: number; retryMissingHours: number };
-  performance: { animations: 'full' | 'reduced' | 'off'; artworkBackdrop: boolean; batterySaver: boolean };
+  performance: { animations: 'full' | 'reduced' | 'off'; artworkBackdrop: boolean; batterySaver: boolean; lightweight: boolean };
   shortcuts: Record<ShortcutAction, string>;
 }
 
@@ -199,6 +242,127 @@ export interface CacheStats {
   artworkBytes: number;
 }
 
+export interface TopItem {
+  name: string;
+  subtitle: string;
+  artworkPath: string | null;
+  plays: number;
+}
+
+export interface SourceCount {
+  appName: string;
+  plays: number;
+}
+
+export interface ListeningStats {
+  totalPlays: number;
+  totalMinutes: number;
+  uniqueTracks: number;
+  uniqueArtists: number;
+  syncedCount: number;
+  topTracks: TopItem[];
+  topArtists: TopItem[];
+  sources: SourceCount[];
+}
+
+export interface UpdateInfo {
+  current: string;
+  latest: string | null;
+  url: string;
+}
+
+// ---- YouTube Music discovery & built-in player ----
+
+export interface Who {
+  name: string;
+  id: string;
+}
+
+export interface Song {
+  id: string;
+  title: string;
+  artist: string;
+  secs: number;
+  thumb: string;
+  by?: string;
+  who?: Who[];
+}
+
+export interface Card {
+  id: string;
+  name: string;
+  about: string;
+  thumb: string;
+}
+
+export interface Shelf {
+  card: Card;
+  songs: Song[];
+  all: string | null;
+  albums: Card[];
+  singles: Card[];
+}
+
+export interface Hints {
+  words: string[];
+  artists: Card[];
+  songs: Song[];
+  albums: Card[];
+}
+
+export interface SearchResults {
+  songs: Song[];
+  leadArtist: Card | null;
+  artists: Card[];
+}
+
+export interface LinkResult {
+  link: { kind: 'song' | 'playlist' | 'album' | 'artist' | 'other'; id?: string };
+  song: Song | null;
+  shelf: Shelf | null;
+}
+
+export type RepeatMode = 'off' | 'all' | 'one';
+export type SleepTimerMode = 'off' | 'endOfTrack' | { minutes: number };
+
+export interface QueueEntry {
+  no: number;
+  song: Song;
+  why: 'added' | 'playlist' | 'similar';
+}
+
+export interface PlayerSnapshot {
+  active: boolean;
+  loading: boolean;
+  playing: boolean;
+  error: string | null;
+  current: Song | null;
+  positionMs: number;
+  durationMs: number;
+  volume: number;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  from: string;
+  upcoming: QueueEntry[];
+  hasPrevious: boolean;
+  hasNext: boolean;
+  sleepMode: SleepTimerMode;
+  sleepRemainingSecs: number | null;
+  sleepFading: boolean;
+  levels: number[];
+}
+
+export interface Playlist {
+  id: number;
+  name: string;
+  songs: Song[];
+}
+
+export interface LibraryData {
+  liked: Song[];
+  playlists: Playlist[];
+}
+
 export interface Rect extends Size {
   x: number;
   y: number;
@@ -215,6 +379,8 @@ export interface Snapshot {
   settings: Settings;
   media: MediaState;
   lyrics: LyricsState;
+  player: PlayerSnapshot;
+  library: LibraryData;
   shortcutErrors: Partial<Record<ShortcutAction, string>>;
   version: string;
 }

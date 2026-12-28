@@ -5,17 +5,21 @@ use std::sync::PoisonError;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+use crate::library::LibraryData;
 use crate::lyrics::service::{query_key, LookupOptions};
 use crate::lyrics::{lrc, Candidate, LyricsState, TrackQuery};
 use crate::media::engine::MediaState;
 use crate::media::TransportCommand;
+use crate::player::{PlayerSnapshot, SleepTimerMode};
 use crate::settings::{Settings, ShortcutAction};
-use crate::state::{self, AppState};
-use crate::storage::{CacheStats, HistoryEntry, Origin};
-use crate::{artwork, main_window, now_playing, overlay};
+use crate::state::{self, events, AppState};
+use crate::storage::{CacheStats, HistoryEntry, ListeningStats, Origin};
+use crate::update::UpdateInfo;
+use crate::yt::{self, Hints, Link, SearchResults, Shelf, Song};
+use crate::{artwork, main_window, now_playing, overlay, update};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,6 +27,8 @@ pub struct Snapshot {
     settings: Settings,
     media: MediaState,
     lyrics: LyricsState,
+    player: PlayerSnapshot,
+    library: LibraryData,
     shortcut_errors: BTreeMap<ShortcutAction, String>,
     version: &'static str,
 }
@@ -31,8 +37,10 @@ pub struct Snapshot {
 pub fn snapshot(state: State<AppState>) -> Snapshot {
     Snapshot {
         settings: state.settings(),
-        media: state.media.state(),
+        media: state.effective_media(),
         lyrics: state.current_lyrics(),
+        player: state.player.snapshot(),
+        library: state.library.snapshot(),
         shortcut_errors: state.shortcut_errors.lock().unwrap_or_else(PoisonError::into_inner).clone(),
         version: env!("CARGO_PKG_VERSION"),
     }
@@ -45,6 +53,10 @@ pub fn update_settings(app: AppHandle, patch: Value) -> AppResult<Settings> {
 
 #[tauri::command(async)]
 pub fn transport(state: State<AppState>, command: TransportCommand) -> AppResult<()> {
+    if state.player.is_active() {
+        state.player.command(command);
+        return Ok(());
+    }
     state.media.command(command)
 }
 
@@ -61,7 +73,7 @@ pub async fn search_lyrics(state: State<'_, AppState>, title: String, artist: St
 /// Shows changed lyrics straight away if that track is playing.
 fn reload_if_current(app: &AppHandle, key: &str) {
     let state = app.state::<AppState>();
-    if state.media.state().active.is_some_and(|a| a.key == key) {
+    if state.effective_media().active.is_some_and(|a| a.key == key) {
         now_playing::load_lyrics(app, true);
     }
 }
@@ -192,4 +204,212 @@ pub fn move_overlay(app: AppHandle, x: f64, y: f64) -> AppResult<()> {
 #[tauri::command]
 pub fn open_main(app: AppHandle) {
     main_window::open(&app);
+}
+
+#[tauri::command]
+pub fn set_notch_expanded(app: AppHandle, expanded: bool) -> AppResult<()> {
+    overlay::set_notch_expanded(&app, expanded)
+}
+
+// ---- Listening stats & updates ----
+
+#[tauri::command]
+pub fn listening_stats(state: State<AppState>) -> AppResult<ListeningStats> {
+    state.storage.listening_stats()
+}
+
+#[tauri::command]
+pub async fn check_update() -> AppResult<UpdateInfo> {
+    update::check().await.map_err(AppError::Invalid)
+}
+
+// ---- YouTube Music discovery & streaming ----
+
+#[tauri::command]
+pub async fn yt_hints(query: String) -> AppResult<Hints> {
+    tokio::task::spawn_blocking(move || yt::hints(&query))
+        .await
+        .map_err(|e| AppError::Invalid(e.to_string()))?
+        .map_err(AppError::Invalid)
+}
+
+#[tauri::command]
+pub async fn yt_search(query: String) -> AppResult<SearchResults> {
+    tokio::task::spawn_blocking(move || yt::search_all(&query))
+        .await
+        .map_err(|e| AppError::Invalid(e.to_string()))?
+        .map_err(AppError::Invalid)
+}
+
+#[tauri::command]
+pub async fn yt_artist(id: String) -> AppResult<Shelf> {
+    tokio::task::spawn_blocking(move || yt::artist(&id))
+        .await
+        .map_err(|e| AppError::Invalid(e.to_string()))?
+        .map_err(AppError::Invalid)
+}
+
+#[tauri::command]
+pub async fn yt_album(id: String) -> AppResult<Shelf> {
+    tokio::task::spawn_blocking(move || yt::album(&id))
+        .await
+        .map_err(|e| AppError::Invalid(e.to_string()))?
+        .map_err(AppError::Invalid)
+}
+
+#[tauri::command]
+pub async fn yt_playlist(id: String) -> AppResult<Shelf> {
+    tokio::task::spawn_blocking(move || yt::playlist(&id))
+        .await
+        .map_err(|e| AppError::Invalid(e.to_string()))?
+        .map_err(AppError::Invalid)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkResult {
+    pub link: Link,
+    pub song: Option<Song>,
+    pub shelf: Option<Shelf>,
+}
+
+#[tauri::command]
+pub async fn yt_resolve_link(text: String) -> AppResult<Option<LinkResult>> {
+    let Some(link) = yt::link(&text) else { return Ok(None) };
+    let res = tokio::task::spawn_blocking(move || match &link {
+        Link::Song(id) => yt::song(id).map(|s| LinkResult { link: link.clone(), song: Some(s), shelf: None }),
+        Link::Album(id) => yt::album(id).map(|sh| LinkResult { link: link.clone(), song: None, shelf: Some(sh) }),
+        Link::Playlist(id) => yt::playlist(id).map(|sh| LinkResult { link: link.clone(), song: None, shelf: Some(sh) }),
+        Link::Artist(id) => yt::artist(id).map(|sh| LinkResult { link: link.clone(), song: None, shelf: Some(sh) }),
+        Link::Other => Ok(LinkResult { link: link.clone(), song: None, shelf: None }),
+    })
+    .await
+    .map_err(|e| AppError::Invalid(e.to_string()))?
+    .map_err(AppError::Invalid)?;
+    Ok(Some(res))
+}
+
+#[tauri::command]
+pub fn yt_play_song(state: State<AppState>, song: Song) {
+    state.player.play_song(song);
+}
+
+#[tauri::command]
+pub fn yt_play_list(state: State<AppState>, songs: Vec<Song>, index: usize, from: String) {
+    state.player.play_list(songs, index, from);
+}
+
+#[tauri::command]
+pub fn yt_stop(state: State<AppState>) {
+    state.player.stop();
+}
+
+#[tauri::command]
+pub fn yt_queue_add(state: State<AppState>, song: Song, next: bool) {
+    if next {
+        state.player.add_next(song);
+    } else {
+        state.player.add_end(song);
+    }
+}
+
+#[tauri::command]
+pub fn yt_queue_remove(state: State<AppState>, no: u64) {
+    state.player.remove_item(no);
+}
+
+#[tauri::command]
+pub fn yt_queue_move(state: State<AppState>, no: u64, to: usize) {
+    state.player.move_item(no, to);
+}
+
+#[tauri::command]
+pub fn yt_queue_clear(state: State<AppState>) {
+    state.player.clear_queue();
+}
+
+#[tauri::command]
+pub fn yt_queue_play_at(state: State<AppState>, no: u64) {
+    state.player.play_at(no);
+}
+
+#[tauri::command]
+pub fn yt_shuffle(state: State<AppState>) {
+    state.player.toggle_shuffle();
+}
+
+#[tauri::command]
+pub fn yt_repeat(state: State<AppState>) {
+    state.player.cycle_repeat();
+}
+
+#[tauri::command]
+pub fn yt_sleep_timer(state: State<AppState>, mode: SleepTimerMode) {
+    state.player.set_sleep_timer(mode);
+}
+
+#[tauri::command]
+pub fn yt_levels(state: State<AppState>) -> [f32; 5] {
+    state.player.levels()
+}
+
+// ---- Local library (Liked songs & custom playlists) ----
+
+#[tauri::command]
+pub fn library_state(state: State<AppState>) -> LibraryData {
+    state.library.snapshot()
+}
+
+#[tauri::command]
+pub fn toggle_like(app: AppHandle, state: State<AppState>, song: Song) -> bool {
+    let (liked, data) = state.library.toggle_like(song);
+    let _ = app.emit(events::LIBRARY, &data);
+    liked
+}
+
+#[tauri::command]
+pub fn playlist_create(app: AppHandle, state: State<AppState>, name: String) -> AppResult<LibraryData> {
+    let data = state.library.create_playlist(&name).map_err(AppError::Invalid)?;
+    let _ = app.emit(events::LIBRARY, &data);
+    Ok(data)
+}
+
+#[tauri::command]
+pub fn playlist_rename(app: AppHandle, state: State<AppState>, id: u32, name: String) -> AppResult<LibraryData> {
+    let data = state.library.rename_playlist(id, &name).map_err(AppError::Invalid)?;
+    let _ = app.emit(events::LIBRARY, &data);
+    Ok(data)
+}
+
+#[tauri::command]
+pub fn playlist_delete(app: AppHandle, state: State<AppState>, id: u32) -> LibraryData {
+    let data = state.library.delete_playlist(id);
+    let _ = app.emit(events::LIBRARY, &data);
+    data
+}
+
+#[tauri::command]
+pub fn playlist_add_song(app: AppHandle, state: State<AppState>, id: u32, song: Song) -> AppResult<LibraryData> {
+    let data = state.library.add_to_playlist(id, song).map_err(AppError::Invalid)?;
+    let _ = app.emit(events::LIBRARY, &data);
+    Ok(data)
+}
+
+#[tauri::command]
+pub fn playlist_remove_song(app: AppHandle, state: State<AppState>, id: u32, song_id: String) -> LibraryData {
+    let data = state.library.remove_from_playlist(id, &song_id);
+    let _ = app.emit(events::LIBRARY, &data);
+    data
+}
+
+#[tauri::command]
+pub fn library_export(state: State<AppState>) -> AppResult<String> {
+    state.library.export_json().map_err(AppError::Invalid)
+}
+
+#[tauri::command]
+pub fn library_import(app: AppHandle, state: State<AppState>, raw: String) -> AppResult<usize> {
+    let (added, data) = state.library.import_json(&raw).map_err(AppError::Invalid)?;
+    let _ = app.emit(events::LIBRARY, &data);
+    Ok(added)
 }

@@ -21,10 +21,12 @@ pub enum DisplayStyle {
     Cinematic,
     Compact,
     Vertical,
+    /// SideTune-style dockable edge notch that expands into a glass mini-player.
+    Notch,
 }
 
 impl DisplayStyle {
-    pub const ALL: [DisplayStyle; 8] = [
+    pub const ALL: [DisplayStyle; 9] = [
         Self::Bar,
         Self::Karaoke,
         Self::Minimal,
@@ -33,6 +35,7 @@ impl DisplayStyle {
         Self::Cinematic,
         Self::Compact,
         Self::Vertical,
+        Self::Notch,
     ];
 
     pub fn id(self) -> &'static str {
@@ -45,6 +48,7 @@ impl DisplayStyle {
             Self::Cinematic => "cinematic",
             Self::Compact => "compact",
             Self::Vertical => "vertical",
+            Self::Notch => "notch",
         }
     }
 
@@ -58,6 +62,7 @@ impl DisplayStyle {
             Self::Cinematic => "Cinematic",
             Self::Compact => "Compact",
             Self::Vertical => "Vertical",
+            Self::Notch => "Edge Notch",
         }
     }
 
@@ -77,6 +82,7 @@ impl DisplayStyle {
             Self::Cinematic => (900.0, 420.0),
             Self::Compact => (440.0, 74.0),
             Self::Vertical => (300.0, 640.0),
+            Self::Notch => (340.0, 460.0),
         };
         Size { width, height }
     }
@@ -168,6 +174,87 @@ pub enum TextAlign {
 }
 
 /// Mirrors `Theme` in `src/lib/types.ts`. The defaults are the Midnight preset.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum GlassMode {
+    None,
+    Clear,
+    #[default]
+    Medium,
+    Frosted,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum NotchEdge {
+    #[default]
+    Top,
+    Left,
+    Right,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum CoverSize {
+    #[default]
+    Small,
+    Large,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NotchSettings {
+    pub edge: NotchEdge,
+    /// 0.0 to 1.0 along the chosen screen edge.
+    pub position_pct: f64,
+    /// 1.0, 1.25 or 1.5
+    pub size: f64,
+    pub show_lyrics: bool,
+    pub show_bars: bool,
+    pub glass: bool,
+    pub pinned: bool,
+    pub auto_expand: bool,
+    pub cover_size: CoverSize,
+}
+
+impl Default for NotchSettings {
+    fn default() -> Self {
+        Self {
+            edge: NotchEdge::Top,
+            position_pct: 0.5,
+            size: 1.0,
+            show_lyrics: true,
+            show_bars: true,
+            glass: true,
+            pinned: false,
+            auto_expand: true,
+            cover_size: CoverSize::Small,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AudioSettings {
+    pub volume: f64,
+    pub even_volume: bool,
+    pub crossfade_secs: u32,
+    pub autoplay_radio: bool,
+    pub prefer_builtin: bool,
+}
+
+impl Default for AudioSettings {
+    fn default() -> Self {
+        Self {
+            volume: 0.85,
+            even_volume: true,
+            crossfade_secs: 3,
+            autoplay_radio: true,
+            prefer_builtin: false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Theme {
@@ -185,6 +272,7 @@ pub struct Theme {
     /// Take the accent from the album art when there is one.
     pub accent_from_artwork: bool,
     pub gradient: Gradient,
+    pub glass: GlassMode,
     pub background_opacity: f64,
     pub blur: f64,
     pub radius: f64,
@@ -209,6 +297,7 @@ impl Default for Theme {
             accent: "#f4b85c".into(),
             accent_from_artwork: true,
             gradient: Gradient::default(),
+            glass: GlassMode::Medium,
             background_opacity: 0.94,
             blur: 40.0,
             radius: 18.0,
@@ -233,11 +322,19 @@ pub struct GeneralSettings {
     pub launch_at_startup: bool,
     pub start_minimized: bool,
     pub run_in_background: bool,
+    pub suggest_while_typing: bool,
+    pub auto_check_updates: bool,
 }
 
 impl Default for GeneralSettings {
     fn default() -> Self {
-        Self { launch_at_startup: false, start_minimized: false, run_in_background: true }
+        Self {
+            launch_at_startup: false,
+            start_minimized: false,
+            run_in_background: true,
+            suggest_while_typing: true,
+            auto_check_updates: true,
+        }
     }
 }
 
@@ -282,11 +379,13 @@ pub struct PerformanceSettings {
     pub artwork_backdrop: bool,
     /// Reduce animation and blur while on battery.
     pub battery_saver: bool,
+    /// SideTune-style lightweight mode: disables glass/blur/animated bars and trims audio buffer.
+    pub lightweight: bool,
 }
 
 impl Default for PerformanceSettings {
     fn default() -> Self {
-        Self { animations: AnimationLevel::Full, artwork_backdrop: true, battery_saver: true }
+        Self { animations: AnimationLevel::Full, artwork_backdrop: true, battery_saver: true, lightweight: false }
     }
 }
 
@@ -298,6 +397,10 @@ pub enum ShortcutAction {
     NextStyle,
     ToggleOverlay,
     ToggleClickThrough,
+    ToggleNotch,
+    ToggleLike,
+    VolumeUp,
+    VolumeDown,
 }
 
 pub fn default_shortcuts() -> BTreeMap<ShortcutAction, String> {
@@ -308,6 +411,10 @@ pub fn default_shortcuts() -> BTreeMap<ShortcutAction, String> {
         (NextStyle, "Ctrl+Shift+N"),
         (ToggleOverlay, "Ctrl+Shift+P"),
         (ToggleClickThrough, "Ctrl+Shift+F9"),
+        (ToggleNotch, "Ctrl+Alt+M"),
+        (ToggleLike, "Ctrl+Alt+L"),
+        (VolumeUp, "Ctrl+Alt+Up"),
+        (VolumeDown, "Ctrl+Alt+Down"),
     ]
     .into_iter()
     .map(|(a, k)| (a, k.to_string()))
@@ -321,6 +428,8 @@ pub struct Settings {
     /// Where "toggle compact" returns to.
     pub previous_style: DisplayStyle,
     pub overlay: OverlaySettings,
+    pub notch: NotchSettings,
+    pub audio: AudioSettings,
     pub theme: Theme,
     /// Preset or saved theme in use; "custom" after manual changes.
     pub theme_id: String,
@@ -339,6 +448,8 @@ impl Default for Settings {
             style: DisplayStyle::Bar,
             previous_style: DisplayStyle::Bar,
             overlay: OverlaySettings::default(),
+            notch: NotchSettings::default(),
+            audio: AudioSettings::default(),
             theme: Theme::default(),
             theme_id: "midnight".into(),
             saved_themes: vec![],
@@ -405,6 +516,10 @@ impl Settings {
         }
         self.lyrics.offset_ms = self.lyrics.offset_ms.clamp(-10_000, 10_000);
         self.lyrics.retry_missing_hours = self.lyrics.retry_missing_hours.clamp(1, 720);
+        clamp(&mut self.notch.position_pct, 0.05, 0.95, 0.5);
+        clamp(&mut self.notch.size, 1.0, 1.5, 1.0);
+        clamp(&mut self.audio.volume, 0.0, 1.0, 0.85);
+        self.audio.crossfade_secs = self.audio.crossfade_secs.min(12);
         if self.previous_style == DisplayStyle::Compact {
             self.previous_style = DisplayStyle::Bar;
         }
@@ -500,7 +615,7 @@ mod tests {
     fn old_files_gain_new_fields() {
         let mut s: Settings = serde_json::from_str(r#"{"style":"classic","shortcuts":{"nextStyle":"F8"}}"#).unwrap();
         s.sanitize();
-        assert_eq!(s.shortcuts.len(), 5);
+        assert_eq!(s.shortcuts.len(), default_shortcuts().len());
         assert_eq!(s.shortcuts[&ShortcutAction::NextStyle], "F8");
     }
 

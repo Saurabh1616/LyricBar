@@ -1,4 +1,4 @@
-import type { DisplayStyle, Settings, Size, Theme } from './types';
+import type { DisplayStyle, GlassMode, Settings, Size, SleepTimerMode, Theme } from './types';
 
 const base: Theme = {
   fontFamily: 'Bricolage Grotesque Variable',
@@ -14,6 +14,7 @@ const base: Theme = {
   accent: '#f4b85c',
   accentFromArtwork: true,
   gradient: { kind: 'none', from: '#2b2440', to: '#141218', angle: 120 },
+  glass: 'medium',
   backgroundOpacity: 0.94,
   blur: 40,
   radius: 18,
@@ -34,7 +35,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'amoled',
     name: 'AMOLED Black',
-    theme: { ...base, background: '#000000', backgroundOpacity: 1, currentColor: '#ffffff', previousColor: '#6b6b6b', upcomingColor: '#9a9a9a', shadow: 0, radius: 12, blur: 0 },
+    theme: { ...base, background: '#000000', glass: 'none', backgroundOpacity: 1, currentColor: '#ffffff', previousColor: '#6b6b6b', upcomingColor: '#9a9a9a', shadow: 0, radius: 12, blur: 0 },
   },
   {
     id: 'spotify',
@@ -54,7 +55,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'minimalWhite',
     name: 'Minimal White',
-    theme: { ...base, fontFamily: 'Instrument Sans Variable', fontWeight: 600, background: '#ffffff', backgroundOpacity: 0.97, accent: '#3d5afe', accentFromArtwork: false, currentColor: '#16151a', previousColor: '#8a8894', upcomingColor: '#6d6b76', shadow: 0.25, radius: 14, blur: 0 },
+    theme: { ...base, fontFamily: 'Instrument Sans Variable', fontWeight: 600, background: '#ffffff', glass: 'none', backgroundOpacity: 0.97, accent: '#3d5afe', accentFromArtwork: false, currentColor: '#16151a', previousColor: '#8a8894', upcomingColor: '#6d6b76', shadow: 0.25, radius: 14, blur: 0 },
   },
   {
     id: 'sunset',
@@ -64,8 +65,37 @@ export const PRESETS: Preset[] = [
   {
     id: 'glass',
     name: 'Glass',
-    theme: { ...base, background: '#20222a', backgroundOpacity: 0.42, currentColor: '#ffffff', previousColor: '#b4b7c2', upcomingColor: '#d3d5dd', blur: 60, radius: 20, shadow: 0.3, gradient: { ...base.gradient, kind: 'artwork' } },
+    theme: { ...base, background: '#20222a', glass: 'frosted', backgroundOpacity: 0.48, currentColor: '#ffffff', previousColor: '#b4b7c2', upcomingColor: '#d3d5dd', blur: 60, radius: 20, shadow: 0.3, gradient: { ...base.gradient, kind: 'artwork' } },
   },
+];
+
+/** SideTune's 10 signature quick color swatches. */
+export const COLOR_SWATCHES: { name: string; hex: string }[] = [
+  { name: 'Pink', hex: '#ff8ac2' },
+  { name: 'Red', hex: '#ff7a78' },
+  { name: 'Orange', hex: '#ffa968' },
+  { name: 'Yellow', hex: '#ffdc72' },
+  { name: 'Green', hex: '#8ae38c' },
+  { name: 'Teal', hex: '#6be0d0' },
+  { name: 'Sky', hex: '#7accff' },
+  { name: 'Blue', hex: '#8ca2ff' },
+  { name: 'Purple', hex: '#c698ff' },
+  { name: 'Gray', hex: '#e6e6ec' },
+];
+
+export const GLASS_MODES: { value: GlassMode; label: string }[] = [
+  { value: 'none', label: 'Solid' },
+  { value: 'clear', label: 'Clear' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'frosted', label: 'Frosted' },
+];
+
+export const SLEEP_PRESETS: { label: string; mode: SleepTimerMode }[] = [
+  { label: 'Off', mode: 'off' },
+  { label: '15 min', mode: { minutes: 15 } },
+  { label: '30 min', mode: { minutes: 30 } },
+  { label: '60 min', mode: { minutes: 60 } },
+  { label: 'End of song', mode: 'endOfTrack' },
 ];
 
 export const FONTS: { family: string; label: string }[] = [
@@ -93,6 +123,7 @@ export const STYLE_INFO: Record<DisplayStyle, { name: string; description: strin
   cinematic: { name: 'Cinematic', description: 'Large type over softly blurred album art, with slow fades.', size: { width: 900, height: 420 } },
   compact: { name: 'Compact', description: 'The smallest bar: song and one line.', size: { width: 440, height: 74 } },
   vertical: { name: 'Vertical', description: 'A narrow column for the side of a large monitor.', size: { width: 300, height: 640 } },
+  notch: { name: 'Edge Notch', description: 'A sleek pill at the screen edge that grows into a glass player with lyrics, queue and search.', size: { width: 340, height: 480 } },
 };
 
 export const overlaySize = (s: Settings, style: DisplayStyle): Size => s.overlay.sizes[style] ?? STYLE_INFO[style].size;

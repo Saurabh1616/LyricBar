@@ -4,25 +4,36 @@ mod artwork;
 mod autostart;
 mod commands;
 mod error;
+mod library;
 mod lyrics;
 mod main_window;
 mod media;
+mod meter;
 mod now_playing;
 mod overlay;
+mod player;
+mod queue;
 mod settings;
 mod shortcuts;
 mod state;
 mod storage;
+mod stream;
 mod tray;
+mod update;
+mod voice;
+mod yt;
+mod yt_lyrics;
 
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager, RunEvent};
 
 use artwork::ArtworkStore;
+use library::LibraryStore;
 use lyrics::{lrclib::Lrclib, service::LyricsService};
 use state::AppState;
 use storage::Storage;
+use yt_lyrics::YtMusicLyrics;
 
 fn open_storage(app: &AppHandle) -> Result<Storage, Box<dyn std::error::Error>> {
     let dir = app.path().app_data_dir()?;
@@ -41,11 +52,15 @@ fn open_storage(app: &AppHandle) -> Result<Storage, Box<dyn std::error::Error>> 
 
 fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let storage = Arc::new(open_storage(app)?);
+    let data_dir = app.path().app_data_dir()?;
+    let library = LibraryStore::open(&data_dir);
     let artwork_dir = app.path().app_cache_dir()?.join("artwork");
-    let service = LyricsService::new(Box::new(Lrclib::new()?), storage.clone());
-    app.manage(AppState::new(storage, service, artwork_dir.clone()));
+    let service = LyricsService::new(Box::new(Lrclib::new()?), storage.clone())
+        .with_fallback(Box::new(YtMusicLyrics::new()));
+    app.manage(AppState::new(storage, library, service, artwork_dir.clone()));
 
     let state = app.state::<AppState>();
+    state.player.start(app.clone());
     // Windows' own Startup settings can change this behind our back.
     if let Some(enabled) = autostart::is_enabled() {
         state::record(app, |s| s.general.launch_at_startup = enabled);
@@ -89,6 +104,36 @@ pub fn run() {
             commands::anchor_overlay,
             commands::move_overlay,
             commands::open_main,
+            commands::set_notch_expanded,
+            commands::listening_stats,
+            commands::check_update,
+            commands::yt_hints,
+            commands::yt_search,
+            commands::yt_artist,
+            commands::yt_album,
+            commands::yt_playlist,
+            commands::yt_resolve_link,
+            commands::yt_play_song,
+            commands::yt_play_list,
+            commands::yt_stop,
+            commands::yt_queue_add,
+            commands::yt_queue_remove,
+            commands::yt_queue_move,
+            commands::yt_queue_clear,
+            commands::yt_queue_play_at,
+            commands::yt_shuffle,
+            commands::yt_repeat,
+            commands::yt_sleep_timer,
+            commands::yt_levels,
+            commands::library_state,
+            commands::toggle_like,
+            commands::playlist_create,
+            commands::playlist_rename,
+            commands::playlist_delete,
+            commands::playlist_add_song,
+            commands::playlist_remove_song,
+            commands::library_export,
+            commands::library_import,
         ])
         .setup(|app| setup(app.handle()))
         .build(tauri::generate_context!());

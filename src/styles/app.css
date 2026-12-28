@@ -3,12 +3,12 @@
 @theme {
   --font-sans: 'Instrument Sans Variable', 'Segoe UI Variable Text', 'Segoe UI', 'Nirmala UI', 'Yu Gothic UI', 'Malgun Gothic', system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Segoe UI Variable Display', 'Segoe UI', 'Nirmala UI', sans-serif;
-  --color-ink: #131118;
-  --color-panel: #1b1922;
-  --color-raised: #26232f;
-  --color-line: #322e3d;
-  --color-text: #f1eef6;
-  --color-muted: #a29cb0;
+  --color-ink: #0f0d14;
+  --color-panel: #17141f;
+  --color-raised: #221e2c;
+  --color-line: #2e293b;
+  --color-text: #f3f0f8;
+  --color-muted: #9f98ae;
   --color-accent: var(--accent);
   --color-danger: #ff8f85;
 }
@@ -32,6 +32,7 @@
     overflow: hidden;
     user-select: none;
     cursor: default;
+    -webkit-font-smoothing: antialiased;
   }
   .is-overlay,
   .is-overlay body {
@@ -45,15 +46,16 @@
     cursor: default;
   }
   ::selection {
-    background: color-mix(in oklab, var(--accent) 40%, transparent);
+    background: color-mix(in oklab, var(--accent) 38%, transparent);
   }
   ::-webkit-scrollbar {
-    width: 10px;
+    width: 9px;
+    height: 9px;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-line);
-    border: 3px solid transparent;
-    border-radius: 9px;
+    background: color-mix(in oklab, var(--color-line) 90%, transparent);
+    border: 2.5px solid transparent;
+    border-radius: 99px;
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
@@ -62,55 +64,110 @@
 }
 
 @layer components {
+  /* ---- Obsidian Glass Shell ---- */
+  .shell-glow {
+    background:
+      radial-gradient(640px circle at 12% -8%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 62%),
+      radial-gradient(520px circle at 92% 108%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 58%),
+      var(--color-ink);
+  }
+  .surface-glass {
+    background: color-mix(in oklab, var(--color-panel) 84%, transparent);
+    backdrop-filter: blur(22px) saturate(1.25);
+    border: 1px solid color-mix(in oklab, white 7%, transparent);
+  }
+  .card {
+    background: color-mix(in oklab, var(--color-panel) 78%, transparent);
+    border: 1px solid color-mix(in oklab, white 6%, transparent);
+    border-radius: 16px;
+  }
+  .card-hover {
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    &:hover {
+      background: color-mix(in oklab, var(--color-raised) 82%, transparent);
+      border-color: color-mix(in oklab, white 12%, transparent);
+    }
+  }
+
+  /* ---- Glass Modes for Overlay & Notch ---- */
+  .glass-none {
+    backdrop-filter: none;
+  }
+  .glass-clear {
+    backdrop-filter: blur(8px) saturate(1.1);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  }
+  .glass-medium {
+    backdrop-filter: blur(20px) saturate(1.28);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  }
+  .glass-frosted {
+    backdrop-filter: blur(36px) saturate(1.45);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  }
+
   /* ---- Controls ---- */
   .btn {
-    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-raised px-3.5 text-sm font-medium whitespace-nowrap transition-colors;
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap transition-all;
+    background: color-mix(in oklab, var(--color-raised) 90%, transparent);
+    border: 1px solid color-mix(in oklab, white 7%, transparent);
     &:hover:not(:disabled) {
       background: var(--color-line);
+      border-color: color-mix(in oklab, white 12%, transparent);
     }
     &:active:not(:disabled) {
-      transform: translateY(1px);
+      transform: scale(0.98);
     }
     &:disabled {
-      opacity: 0.45;
+      opacity: 0.42;
     }
   }
   .btn-primary {
     background: var(--accent);
+    border-color: transparent;
     color: var(--on-accent);
     font-weight: 600;
     &:hover:not(:disabled) {
       background: color-mix(in oklab, var(--accent) 88%, white);
+      border-color: transparent;
     }
   }
   .btn-quiet {
     background: transparent;
+    border-color: transparent;
     color: var(--color-muted);
     &:hover:not(:disabled) {
-      background: var(--color-raised);
+      background: color-mix(in oklab, white 7%, transparent);
+      border-color: transparent;
       color: var(--color-text);
     }
   }
   .btn-sm {
-    @apply h-8 px-2.5 text-[13px];
+    @apply h-8 rounded-lg px-2.5 text-[13px];
   }
   .btn-icon {
     @apply w-9 px-0;
   }
   .input {
-    @apply h-9 w-full rounded-lg border border-line bg-ink px-3 text-sm select-text;
+    @apply h-9 w-full rounded-xl px-3 text-sm select-text transition-colors;
+    background: color-mix(in oklab, var(--color-ink) 80%, transparent);
+    border: 1px solid color-mix(in oklab, white 9%, transparent);
     &::placeholder {
       color: var(--color-muted);
     }
     &:focus {
-      outline: 2px solid var(--accent);
+      outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
       outline-offset: -1px;
+      border-color: transparent;
     }
   }
   .transport-btn {
-    @apply grid size-9 place-items-center rounded-full transition-colors;
+    @apply grid size-9 place-items-center rounded-full transition-all;
     &:hover:not(:disabled) {
       background: color-mix(in oklab, currentColor 14%, transparent);
+    }
+    &:active:not(:disabled) {
+      transform: scale(0.92);
     }
     &:disabled {
       opacity: 0.3;
@@ -123,21 +180,63 @@
     background: transparent;
     &::-webkit-slider-runnable-track {
       height: 4px;
-      border-radius: 4px;
-      background: linear-gradient(to right, var(--accent) var(--fill), var(--color-line) var(--fill));
+      border-radius: 99px;
+      background: linear-gradient(to right, var(--accent) var(--fill), color-mix(in oklab, white 14%, transparent) var(--fill));
     }
     &::-webkit-slider-thumb {
       appearance: none;
-      width: 14px;
-      height: 14px;
-      margin-top: -5px;
+      width: 13px;
+      height: 13px;
+      margin-top: -4.5px;
       border-radius: 50%;
       background: var(--color-text);
+      box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+      transition: transform 0.12s ease;
+    }
+    &:hover::-webkit-slider-thumb {
+      transform: scale(1.15);
     }
     &:disabled::-webkit-slider-thumb {
       visibility: hidden;
     }
   }
+  .hue-slider {
+    appearance: none;
+    height: 14px;
+    border-radius: 99px;
+    background: linear-gradient(to right, #ff7a78, #ffa968, #ffdc72, #8ae38c, #6be0d0, #7accff, #8ca2ff, #c698ff, #ff8ac2, #ff7a78);
+    outline: none;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid #17141d;
+      box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+      cursor: pointer;
+    }
+  }
+}
+
+/* ---- Visualizer Bars ---- */
+@keyframes viz-pulse {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(0.95);
+  }
+}
+.viz-bar {
+  width: 2.5px;
+  border-radius: 99px;
+  transform-origin: center;
+  transition: transform 0.09s linear;
+}
+.viz-bar-auto {
+  animation: viz-pulse 0.9s ease-in-out infinite;
 }
 
 /* ---- Lyrics ---- */
@@ -219,13 +318,15 @@
 /* ---- Overlay ---- */
 .overlay-tools {
   position: absolute;
-  top: 5px;
+  top: 6px;
   right: 6px;
   display: flex;
   gap: 1px;
   padding: 2px;
-  border-radius: 8px;
-  background: #1b1922;
+  border-radius: 9px;
+  background: rgb(18 15 24 / 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgb(255 255 255 / 0.1);
   color: #f1eef6;
   opacity: 0;
   transition: opacity 0.15s;
@@ -237,10 +338,9 @@
     border-radius: 6px;
   }
   button:hover {
-    background: #3a3547;
+    background: rgb(255 255 255 / 0.12);
   }
 }
-/* Short bars: centre the tools, and keep clear of the playback buttons. */
 .overlay-tools[data-inline] {
   top: 50%;
   transform: translateY(-50%);
@@ -248,22 +348,20 @@
 .overlay-tools[data-beside] {
   right: 136px;
 }
+.overlay:hover .overlay-tools,
+.overlay:focus-within .overlay-tools {
+  opacity: 1;
+}
 .overlay-grip {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   cursor: nwse-resize;
-  opacity: 0;
-  background: linear-gradient(135deg, transparent 58%, var(--color-muted) 58% 66%, transparent 66% 76%, var(--color-muted) 76% 84%, transparent 84%);
 }
-.overlay:hover .overlay-tools,
-.overlay-tools:focus-within,
-.overlay:hover .overlay-grip {
-  opacity: 1;
-}
-/* The floating style is bare text; show its bounds while the mouse is over it. */
-.overlay:hover .stage[data-style='floating'] {
-  background: rgb(19 17 24 / 0.45);
+.notch-shell {
+  background: linear-gradient(180deg, rgb(18 16 24 / 0.92), rgb(12 11 16 / 0.95));
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 18px 46px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
