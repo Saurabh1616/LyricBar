@@ -8,6 +8,7 @@ import { SleepTimerMenu } from '../components/SleepTimerMenu';
 import { SeekBar, TransportButtons } from '../components/Transport';
 import { Empty } from '../components/ui';
 import { VisualizerBars } from '../components/VisualizerBars';
+import { withAlpha } from '../lib/color';
 import { lyricsSummary, offsetLabel } from '../lib/format';
 import { errorText, ipc } from '../lib/ipc';
 import type { LyricsState } from '../lib/types';
@@ -31,10 +32,12 @@ export function NowPlayingPage() {
   const readable = lyrics.status === 'synced' || lyrics.status === 'plain';
   const library = useReady((s) => s.library);
   const liked = !!library?.liked.some((s) => s.id === trackToSong(track).id);
+  const p0 = track.artwork?.palette?.[0] ?? '#f4b85c';
+  const p1 = track.artwork?.palette?.[1] ?? '#2a1d3d';
   return (
-    <div className="grid h-full grid-cols-[minmax(220px,320px)_minmax(0,1fr)] gap-10">
+    <div className="grid h-full grid-cols-[minmax(220px,316px)_minmax(0,1fr)] gap-7">
       <div className="flex flex-col justify-center gap-5">
-        <Artwork path={track.artwork?.path} className="w-full rounded-2xl shadow-2xl" alt={track.album} />
+        <Artwork path={track.artwork?.path} className="w-full rounded-[22px] shadow-[0_24px_60px_rgb(0_0_0/0.55)] ring-1 ring-white/12" alt={track.album} />
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h1 className="line-clamp-2 font-display text-2xl leading-tight font-semibold tracking-tight">{track.title || 'Untitled'}</h1>
@@ -44,7 +47,7 @@ export function NowPlayingPage() {
           <button
             aria-label={liked ? 'Unlike track' : 'Like track'}
             onClick={() => void toggleLikeTrack(track)}
-            className={`mt-1 grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-raised ${liked ? 'text-accent' : 'text-muted hover:text-text'}`}
+            className={`mt-1 grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-raised ${liked ? 'text-[#ff8ac2]' : 'text-muted hover:text-text'}`}
           >
             <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
           </button>
@@ -57,8 +60,13 @@ export function NowPlayingPage() {
         </div>
         {track.positionEstimated && <p className="text-[13px] text-muted">{track.appName} doesn't report its position, so timing is counted from the start of the song.</p>}
       </div>
-      <div className="flex min-h-0 flex-col">
-        <header className="flex min-h-10 shrink-0 items-center justify-between gap-4">
+      <div
+        className="glass-panel-tinted flex min-h-0 flex-col rounded-[22px] p-5"
+        style={{
+          background: `radial-gradient(420px circle at 20% 0%, ${withAlpha(p0, 0.24)}, transparent 65%), linear-gradient(175deg, ${withAlpha(p1, 0.42)}, rgb(18 15 26 / 0.82))`,
+        }}
+      >
+        <header className="mb-2 flex min-h-9 shrink-0 items-center justify-between gap-4 border-b border-white/8 pb-2">
           <p className="truncate text-[13px] text-muted">
             {readable && lyricsSummary(lyrics)}
             {readable && lyrics.source && `, ${lyrics.source}`}

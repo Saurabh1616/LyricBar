@@ -1,6 +1,10 @@
-# LyricBar
+<div align="center">
+  <img src="src-tauri/icons/icon.png" alt="LyricBar logo" width="108">
+  <h1>LyricBar</h1>
+  <p>A floating now-playing bar and <b>SideTune-style Edge Notch</b> hybrid music player for Windows with live, synchronized lyrics.</p>
+</div>
 
-A floating now-playing bar and **Edge Notch** hybrid music player for Windows with live, synchronized lyrics. LyricBar detects what you play in Spotify, YouTube Music, a browser, or any app in the Windows volume flyout — **and** lets you search, stream, queue, and save songs directly from YouTube Music with no account required.
+LyricBar detects what you play in Spotify, YouTube Music, a browser, or any app in the Windows volume flyout — **and** lets you search, stream, queue, and save songs directly from YouTube Music with no account required.
 
 ![The now playing bar](docs/screenshots/style-bar.png)
 

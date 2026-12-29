@@ -5,7 +5,7 @@ const here = (p) => new URL(p, import.meta.url);
 const backend = readFileSync(here('./backend.js'), 'utf8').trim();
 const cover = `data:image/jpeg;base64,${readFileSync(here('./fixtures/cover.jpg')).toString('base64')}`;
 
-export const SIZES = { bar: [820, 104], karaoke: [760, 260], minimal: [820, 150], classic: [640, 300], floating: [900, 170], cinematic: [900, 420], compact: [440, 74], vertical: [300, 640], notch: [340, 480] };
+export const SIZES = { bar: [820, 104], karaoke: [760, 260], minimal: [820, 150], classic: [640, 300], floating: [900, 170], cinematic: [900, 420], compact: [440, 74], vertical: [300, 640], notch: [320, 456] };
 
 export async function start() {
   const server = await createServer({ logLevel: 'error', server: { port: 0, strictPort: false } });

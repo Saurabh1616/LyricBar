@@ -210,24 +210,31 @@ export function Discover() {
             <button onClick={() => setShelf(null)} className="btn btn-quiet btn-sm -ml-2">
               <ArrowLeft size={15} /> Back to results
             </button>
-            <div className="card flex flex-wrap items-center gap-5 p-5">
+            <div
+              className="hero-banner flex flex-wrap items-center gap-6 p-6"
+              style={{
+                background: 'radial-gradient(500px circle at 12% 20%, color-mix(in oklab, var(--accent) 44%, transparent), transparent 65%), linear-gradient(125deg, #2b182e, #12101a 78%)',
+              }}
+            >
               <Artwork
                 path={shelf.data.card.thumb || null}
-                className={`size-24 shadow-2xl ${shelf.kind === 'artist' ? 'rounded-full' : 'rounded-xl'}`}
+                className={`size-28 shadow-2xl ring-1 ring-white/20 ${shelf.kind === 'artist' ? 'rounded-full' : 'rounded-2xl'}`}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium tracking-wider text-accent uppercase">{shelf.kind}</p>
-                <h2 className="truncate font-display text-2xl font-semibold">{shelf.data.card.name}</h2>
-                {shelf.data.card.about && <p className="text-sm text-muted">{shelf.data.card.about}</p>}
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-accent uppercase ring-1 ring-white/10">
+                  {shelf.kind}
+                </p>
+                <h2 className="mt-1.5 truncate font-display text-[32px] leading-tight font-semibold text-white">{shelf.data.card.name}</h2>
+                {shelf.data.card.about && <p className="mt-0.5 text-sm text-white/75">{shelf.data.card.about}</p>}
               </div>
               <div className="flex items-center gap-2">
                 {shelf.data.songs.length > 0 && (
-                  <button className="btn btn-primary" onClick={() => playList(shelf.data.songs, 0, shelf.data.card.name)}>
+                  <button className="btn btn-primary rounded-full px-5" onClick={() => playList(shelf.data.songs, 0, shelf.data.card.name)}>
                     <Play size={15} fill="currentColor" /> Play all
                   </button>
                 )}
                 {shelf.kind !== 'artist' && shelf.data.songs.length > 0 && (
-                  <button className="btn" onClick={() => void savePlaylist(shelf.data)}>
+                  <button className="btn rounded-full" onClick={() => void savePlaylist(shelf.data)}>
                     <Plus size={15} /> Save to Library
                   </button>
                 )}

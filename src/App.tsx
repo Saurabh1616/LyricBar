@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState, type ComponentType, type CSSProperties } from 'react';
 import { Artwork } from './components/Artwork';
+import { BrandLogo } from './components/BrandLogo';
 import { SleepTimerMenu } from './components/SleepTimerMenu';
 import { ProgressLine, TransportButtons } from './components/Transport';
 import { Switch } from './components/ui';
@@ -94,12 +95,10 @@ function Shell() {
           className="surface-glass flex min-h-0 flex-col border-y-0 border-l-0 p-3"
           aria-label="Pages"
         >
-          <div className="mb-4 flex items-center gap-2.5 px-2.5 pt-1">
-            <span className="grid size-7 place-items-center rounded-lg bg-accent text-(--on-accent) shadow-lg">
-              <Disc3 size={16} strokeWidth={2.3} />
-            </span>
+          <div className="mb-4 flex items-center gap-2.5 px-2 pt-1">
+            <BrandLogo size={34} className="shrink-0 drop-shadow-lg" />
             <div className="min-w-0 leading-tight">
-              <p className="font-display text-[15px] font-semibold tracking-tight">LyricBar</p>
+              <p className="font-display text-[15.5px] font-semibold tracking-tight">LyricBar</p>
               <p className="text-[11px] text-muted">Hybrid Player</p>
             </div>
           </div>
@@ -147,8 +146,16 @@ function Shell() {
         </nav>
 
         <div className="flex min-h-0 min-w-0 flex-col">
-          <main className="min-h-0 min-w-0 flex-1 p-6 pb-4">
-            <Page />
+          <main className="min-h-0 min-w-0 flex-1 overflow-hidden p-6 pb-4">
+            <m.div
+              key={current}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="h-full"
+            >
+              <Page />
+            </m.div>
           </main>
           {track && current !== 'overview' && current !== 'nowPlaying' && <MiniPlayer onOpenNowPlaying={() => setCurrent('nowPlaying')} />}
         </div>
