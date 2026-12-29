@@ -1,6 +1,6 @@
 [package]
 name = "lyricbar"
-version = "2.0.0"
+version = "2.1.0"
 description = "A floating now-playing bar with live, synchronized lyrics for Windows."
 repository = "https://github.com/Saurabh1616/LyricBar"
 keywords = ["lyrics", "windows", "tauri", "lrclib", "music"]

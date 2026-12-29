@@ -1,9 +1,10 @@
-import { Heart } from 'lucide-react';
+import { Heart, PanelTop } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Artwork } from '../components/Artwork';
 import { SleepTimerMenu } from '../components/SleepTimerMenu';
 import { TransportButtons } from '../components/Transport';
 import { Empty, PageTitle, Select, SwitchRow } from '../components/ui';
+import { withAlpha } from '../lib/color';
 import { lyricsSummary, STATUS_TEXT } from '../lib/format';
 import { useEffects } from '../lib/hooks';
 import { errorText, ipc } from '../lib/ipc';
@@ -20,29 +21,48 @@ export function Overview() {
   const { overlay } = settings;
   const library = useReady((s) => s.library);
   const liked = track ? !!library?.liked.some((s) => s.id === trackToSong(track).id) : false;
+  const p0 = track?.artwork?.palette?.[0] ?? '#f4b85c';
+  const p1 = track?.artwork?.palette?.[1] ?? '#2a1d3d';
   return (
     <div className="flex h-full flex-col">
       {track ? (
-        <header className="mb-6 flex items-center gap-5">
-          <Artwork path={track.artwork?.path} className="size-24 rounded-2xl shadow-2xl" alt={track.album} />
+        <header
+          className="hero-banner mb-5 flex flex-wrap items-center gap-5 p-5"
+          style={{
+            background: `radial-gradient(460px circle at 10% 30%, ${withAlpha(p0, 0.42)}, transparent 65%), linear-gradient(115deg, ${withAlpha(p1, 0.85)}, rgb(20 17 28 / 0.92))`,
+          }}
+        >
+          <Artwork path={track.artwork?.path} className="size-24 rounded-2xl shadow-2xl ring-1 ring-white/15" alt={track.album} />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-display text-[30px] leading-tight font-semibold tracking-tight">{track.title || 'Untitled'}</h1>
-            <p className="truncate text-base text-muted">{track.artist || 'Unknown artist'}</p>
-            <p className="mt-1.5 truncate text-[13px] text-muted">
-              <span className="text-accent">{STATUS_TEXT[track.status]}</span> in {track.appName}. {lyricsSummary(lyrics)}
-              {lyrics.source && ` from ${lyrics.source === 'Imported' ? 'your file' : lyrics.source === 'Edited' ? 'your edit' : lyrics.source}`}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-0.5 text-[11.5px] font-medium text-white/90 ring-1 ring-white/10 backdrop-blur-md">
+              <span className="size-1.5 rounded-full bg-accent" />
+              {STATUS_TEXT[track.status]} in {track.appName}
+            </span>
+            <h1 className="mt-1.5 truncate font-display text-[28px] leading-tight font-semibold tracking-tight text-white">
+              {track.title || 'Untitled'}
+            </h1>
+            <p className="truncate text-[15px] text-white/75">
+              {track.artist || 'Unknown artist'} · {lyricsSummary(lyrics)}
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
-            <SleepTimerMenu />
+          <div className="flex items-center gap-1.5 rounded-full bg-black/28 p-1.5 ring-1 ring-white/10 backdrop-blur-md">
+            <SleepTimerMenu compact />
             <button
               aria-label={liked ? 'Unlike track' : 'Like track'}
               onClick={() => void toggleLikeTrack(track)}
-              className={`grid size-9 place-items-center rounded-full transition-colors hover:bg-raised ${liked ? 'text-accent' : 'text-muted hover:text-text'}`}
+              className={`grid size-8 place-items-center rounded-full transition-colors hover:bg-white/10 ${liked ? 'text-[#ff8ac2]' : 'text-white/75 hover:text-white'}`}
             >
-              <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
+              <Heart size={16} fill={liked ? 'currentColor' : 'none'} />
             </button>
-            <TransportButtons track={track} size={20} />
+            <button
+              aria-label="Toggle Edge Notch"
+              title="Toggle Edge Notch"
+              onClick={() => updateSettings({ style: settings.style === 'notch' ? settings.previousStyle : 'notch' })}
+              className={`grid size-8 place-items-center rounded-full transition-colors hover:bg-white/10 ${settings.style === 'notch' ? 'bg-accent text-(--on-accent)' : 'text-white/75 hover:text-white'}`}
+            >
+              <PanelTop size={15} />
+            </button>
+            <TransportButtons track={track} size={18} />
           </div>
         </header>
       ) : (

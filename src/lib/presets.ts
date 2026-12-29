@@ -123,7 +123,7 @@ export const STYLE_INFO: Record<DisplayStyle, { name: string; description: strin
   cinematic: { name: 'Cinematic', description: 'Large type over softly blurred album art, with slow fades.', size: { width: 900, height: 420 } },
   compact: { name: 'Compact', description: 'The smallest bar: song and one line.', size: { width: 440, height: 74 } },
   vertical: { name: 'Vertical', description: 'A narrow column for the side of a large monitor.', size: { width: 300, height: 640 } },
-  notch: { name: 'Edge Notch', description: 'A sleek pill at the screen edge that grows into a glass player with lyrics, queue and search.', size: { width: 340, height: 480 } },
+  notch: { name: 'Edge Notch', description: 'A sleek pill at the screen edge that grows into a glass player with lyrics, queue and search.', size: { width: 320, height: 456 } },
 };
 
 export const overlaySize = (s: Settings, style: DisplayStyle): Size => s.overlay.sizes[style] ?? STYLE_INFO[style].size;

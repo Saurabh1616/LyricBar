@@ -274,13 +274,13 @@ pub fn set_notch_expanded(app: &AppHandle, expanded: bool) -> AppResult<()> {
     let area = m.work_area();
     let scale = settings.notch.size.clamp(1.0, 1.5);
     let (lw, lh) = if expanded {
-        (340.0, 480.0)
+        (320.0, 456.0)
     } else if settings.notch.edge == NotchEdge::Top {
-        let w = if settings.notch.show_lyrics { 340.0 } else { 190.0 };
-        (w * scale, 44.0 * scale)
+        let w = if settings.notch.show_lyrics { 364.0 } else { 210.0 };
+        (w * scale, 42.0 * scale)
     } else {
-        let h = if settings.notch.show_lyrics { 250.0 } else { 150.0 };
-        (50.0 * scale, h * scale)
+        let h = if settings.notch.show_lyrics { 268.0 } else { 164.0 };
+        (52.0 * scale, h * scale)
     };
     let size = LogicalSize::new(lw, lh).to_physical::<u32>(f);
     let pct = settings.notch.position_pct.clamp(0.05, 0.95);

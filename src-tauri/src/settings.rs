@@ -82,7 +82,7 @@ impl DisplayStyle {
             Self::Cinematic => (900.0, 420.0),
             Self::Compact => (440.0, 74.0),
             Self::Vertical => (300.0, 640.0),
-            Self::Notch => (340.0, 460.0),
+            Self::Notch => (320.0, 456.0),
         };
         Size { width, height }
     }
