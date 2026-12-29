@@ -1,4 +1,4 @@
-import { Heart, PanelTop } from 'lucide-react';
+import { Film, Heart, PanelTop } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Artwork } from '../components/Artwork';
 import { SleepTimerMenu } from '../components/SleepTimerMenu';
@@ -12,7 +12,7 @@ import { STYLE_INFO } from '../lib/presets';
 import { STYLES, type Geometry } from '../lib/types';
 import { LyricStage } from '../lyrics/LyricStage';
 import { useLiveData } from '../lyrics/useStageData';
-import { notify, toggleLikeTrack, trackToSong, updateSettings, useReady } from '../store/app';
+import { navigate, notify, toggleLikeTrack, trackToSong, updateSettings, useReady } from '../store/app';
 
 export function Overview() {
   const settings = useReady((s) => s.settings);
@@ -27,26 +27,34 @@ export function Overview() {
     <div className="flex h-full flex-col">
       {track ? (
         <header
-          className="hero-banner mb-5 flex flex-wrap items-center gap-5 p-5"
+          className="hero-banner mb-4 flex flex-wrap items-center gap-3.5 p-4"
           style={{
             background: `radial-gradient(460px circle at 10% 30%, ${withAlpha(p0, 0.42)}, transparent 65%), linear-gradient(115deg, ${withAlpha(p1, 0.85)}, rgb(20 17 28 / 0.92))`,
           }}
         >
-          <Artwork path={track.artwork?.path} className="size-24 rounded-2xl shadow-2xl ring-1 ring-white/15" alt={track.album} />
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-0.5 text-[11.5px] font-medium text-white/90 ring-1 ring-white/10 backdrop-blur-md">
+          <Artwork path={track.artwork?.path} className="size-16 rounded-2xl shadow-2xl ring-1 ring-white/15" alt={track.album} />
+          <div className="min-w-[170px] flex-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-0.5 text-[11px] font-medium text-white/90 ring-1 ring-white/10 backdrop-blur-md">
               <span className="size-1.5 rounded-full bg-accent" />
               {STATUS_TEXT[track.status]} in {track.appName}
             </span>
-            <h1 className="mt-1.5 truncate font-display text-[28px] leading-tight font-semibold tracking-tight text-white">
+            <h1 className="mt-1 truncate font-display text-[21px] leading-tight font-semibold tracking-tight text-white">
               {track.title || 'Untitled'}
             </h1>
-            <p className="truncate text-[15px] text-white/75">
+            <p className="truncate text-[13px] text-white/75">
               {track.artist || 'Unknown artist'} · {lyricsSummary(lyrics)}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 rounded-full bg-black/28 p-1.5 ring-1 ring-white/10 backdrop-blur-md">
+          <div className="flex shrink-0 items-center gap-1 rounded-full bg-black/32 p-1 ring-1 ring-white/10 backdrop-blur-md">
             <SleepTimerMenu compact />
+            <button
+              aria-label="Open Motion mode"
+              title="Full-screen animated album cover & lyrics"
+              onClick={() => navigate('motion')}
+              className="grid size-8 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/12 hover:text-white"
+            >
+              <Film size={15} />
+            </button>
             <button
               aria-label={liked ? 'Unlike track' : 'Like track'}
               onClick={() => void toggleLikeTrack(track)}
@@ -69,7 +77,7 @@ export function Overview() {
         <PageTitle>{supported ? 'No music playing right now.' : 'Media detection needs Windows'}</PageTitle>
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_270px] gap-6">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_224px] gap-4">
         <Desk />
         <aside className="overflow-y-auto">
           <SwitchRow label="Show on desktop" checked={overlay.visible} onChange={(visible) => updateSettings({ overlay: { visible } })} />

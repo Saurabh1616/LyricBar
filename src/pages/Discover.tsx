@@ -5,7 +5,7 @@ import { SongRow } from '../components/SongRow';
 import { Empty, PageTitle } from '../components/ui';
 import { errorText, ipc } from '../lib/ipc';
 import type { Card, Hints, SearchResults, Shelf, Song } from '../lib/types';
-import { notify, useReady } from '../store/app';
+import { clearDiscoverQuery, notify, useApp, useReady } from '../store/app';
 
 export function Discover() {
   const suggest = useReady((s) => s.settings.general.suggestWhileTyping);
@@ -16,6 +16,13 @@ export function Discover() {
   const [results, setResults] = useState<SearchResults | null>(null);
   const [shelf, setShelf] = useState<{ kind: 'artist' | 'album' | 'playlist'; data: Shelf } | null>(null);
   const reqId = useRef(0);
+  const pendingQuery = useApp((s) => s.discoverQuery);
+
+  useEffect(() => {
+    if (!pendingQuery) return;
+    clearDiscoverQuery();
+    void runSearch(pendingQuery);
+  }, [pendingQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const trimmed = query.trim();

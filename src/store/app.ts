@@ -42,9 +42,22 @@ interface AppStore extends Partial<Snapshot> {
   toast: { id: number; text: string } | null;
   updateInfo: UpdateInfo | null;
   loadError: string | null;
+  activePage: string;
+  discoverQuery: string | null;
 }
 
-export const useApp = create<AppStore>(() => ({ notice: null, toast: null, updateInfo: null, loadError: null }));
+export const useApp = create<AppStore>(() => ({
+  notice: null,
+  toast: null,
+  updateInfo: null,
+  loadError: null,
+  activePage: 'overview',
+  discoverQuery: null,
+}));
+
+export const navigate = (page: string) => useApp.setState({ activePage: page });
+export const searchInDiscover = (query: string) => useApp.setState({ activePage: 'discover', discoverQuery: query });
+export const clearDiscoverQuery = () => useApp.setState({ discoverQuery: null });
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -103,6 +116,20 @@ export function showToast(text: string) {
 }
 
 export const transport = (command: TransportCommand) => ipc.transport(command).catch((e) => notify(errorText(e)));
+
+/** Sets built-in player volume when active, otherwise real Windows master volume. */
+let volTimer: ReturnType<typeof setTimeout> | undefined;
+export function setMasterVolume(level: number) {
+  const clamped = Math.min(1, Math.max(0, level));
+  const { settings } = useApp.getState();
+  if (settings) {
+    useApp.setState({ settings: mergePatch(settings, { audio: { volume: clamped } }) });
+  }
+  clearTimeout(volTimer);
+  volTimer = setTimeout(() => {
+    void ipc.setVolume(clamped).catch((e) => notify(errorText(e)));
+  }, 45);
+}
 
 /** Converts a live `NowPlaying` track into a `Song` for liking or playlists. */
 export function trackToSong(track: NowPlaying): Song {

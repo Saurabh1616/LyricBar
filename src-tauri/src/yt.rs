@@ -333,6 +333,80 @@ pub fn resolve(id: &str) -> Result<Audio, String> {
     Ok(Audio { pieces: pieces_vec, secs, loud_db })
 }
 
+/// Finds the best muted video URL for full-screen Motion animated album covers.
+/// Searches YouTube Music for `id` (or `title + artist`) and picks a video-only
+/// or progressive MP4 stream within `max_height` (e.g. 1080, 1440, 2160).
+pub fn motion_video(id: Option<&str>, title: &str, artist: &str, max_height: u32) -> Result<Option<String>, String> {
+    let target_id = if let Some(vid) = id.filter(|v| is_id(v)) {
+        vid.to_owned()
+    } else {
+        let q = format!("{artist} {title}").trim().to_string();
+        if q.is_empty() {
+            return Ok(None);
+        }
+        let hits = search(&q)?;
+        match hits.into_iter().next() {
+            Some(s) => s.id,
+            None => return Ok(None),
+        }
+    };
+    let mut who = visitor().lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if who.is_empty() {
+        let _ = music("search", json!({"query": "music", "params": ONLY_SONGS}))?;
+        who = visitor().lock().unwrap_or_else(|e| e.into_inner()).clone();
+    }
+    let body = json!({
+        "context": {"client": {
+            "clientName": "VISIONOS",
+            "clientVersion": "1.02",
+            "deviceMake": "Apple",
+            "deviceModel": "RealityDevice17,1",
+            "userAgent": PLAYER_UA,
+            "osName": "visionOS",
+            "osVersion": "26.5.23O471",
+            "hl": "en",
+            "visitorData": who,
+        }},
+        "videoId": target_id,
+        "contentCheckOk": true,
+        "racyCheckOk": true,
+    });
+    let resp = client()
+        .post("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
+        .header("User-Agent", PLAYER_UA)
+        .header("X-YouTube-Client-Name", "101")
+        .header("X-YouTube-Client-Version", "1.02")
+        .header("X-Goog-Visitor-Id", &who)
+        .header("Origin", "https://www.youtube.com")
+        .json(&body)
+        .send()
+        .map_err(|e| format!("Network error: {e}"))?;
+    let v: Value = resp.json().map_err(|e| format!("Invalid player response: {e}"))?;
+    if v["playabilityStatus"]["status"] != "OK" {
+        return Ok(None);
+    }
+    let pick = |arr: Option<&Vec<Value>>| {
+        arr.into_iter()
+            .flatten()
+            .filter_map(|f| {
+                let url = f["url"].as_str()?;
+                let mime = f["mimeType"].as_str().unwrap_or_default();
+                let h = f["height"].as_u64().unwrap_or(0) as u32;
+                if !mime.starts_with("video/mp4") || h == 0 {
+                    return None;
+                }
+                if max_height > 0 && h > max_height {
+                    return None;
+                }
+                Some((h, url.to_owned()))
+            })
+            .max_by_key(|(h, _)| *h)
+            .map(|(_, u)| u)
+    };
+    Ok(pick(v["streamingData"]["formats"].as_array())
+        .or_else(|| pick(v["streamingData"]["adaptiveFormats"].as_array())))
+}
+
 /// Returns `(is_http_status_error, message)` so expired segment URLs can refresh.
 pub fn fetch(url: &str) -> Result<Vec<u8>, (bool, String)> {
     let resp = client()

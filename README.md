@@ -1,7 +1,7 @@
 <div align="center">
   <img src="src-tauri/icons/icon.png" alt="LyricBar logo" width="108">
   <h1>LyricBar</h1>
-  <p>A floating now-playing bar and <b>SideTune-style Edge Notch</b> hybrid music player for Windows with live, synchronized lyrics.</p>
+  <p>A floating now-playing bar, <b>SideTune-style Edge Notch</b>, and full-screen <b>Motion & Lyrics Wallpaper</b> hybrid music player for Windows.</p>
 </div>
 
 LyricBar detects what you play in Spotify, YouTube Music, a browser, or any app in the Windows volume flyout — **and** lets you search, stream, queue, and save songs directly from YouTube Music with no account required.
@@ -12,11 +12,26 @@ Built with Tauri 2, Rust, React, TypeScript, and `rodio`. Inspired by [SideTune]
 
 ## Install
 
-Download `LyricBar_2.0.0_x64-setup.exe` (recommended) or the `.msi` from the [Releases](../../releases) page and run it. Requires Windows 10 version 1809 or later, or Windows 11. The installer adds Microsoft's WebView2 runtime if it is missing.
+Download `LyricBar_3.0.0_x64-setup.exe` (recommended) or the `.msi` from the [Releases](../../releases) page and run it. Requires Windows 10 version 1809 or later, or Windows 11. The installer adds Microsoft's WebView2 runtime if it is missing.
 
 The installers are not code-signed, so SmartScreen may warn on first run. Choose **More info**, then **Run anyway**, or build it yourself.
 
-## What's new in 2.0 (SideTune Hybrid Edition)
+## What's new in 3.0 (Motion & Wallpaper Edition)
+
+- **Full-Screen `Motion` & 9 Lyrics Wallpaper Presets**: Plays animated album covers / YouTube Music videos edge-to-edge with **no account needed**, supporting **Auto / 1080p / 2K / 4K** quality in Settings. Big synced lyrics stay crisp over the video when HUD controls auto-hide on idle. Switch presets anytime (`S` key or pill bar): **Motion**, **Cinematic**, **Karaoke**, **Edit**, **Vinyl**, **Poster**, **Split**, **Code**, and **Aurora**.
+- **Ambient FX & Customization (inspired by [Sung](https://github.com/yappologistic/Sung) & [tunn](https://github.com/prabhmeharbedi/tunn))**: Optional falling particles (**Snow**, **Petals**, **Leaves**, **Fireflies**), album-matched **Edge Light** breathing aura, **EQ preset** selector (`Flat`, `Bass`, `Vocal`, `Night`, `Bright`, `Lo-fi`), and **Playback speed** (`0.75×`–`1.25×`).
+- **A Year of Listening Heatmap**: **Stats** now includes a 365-day contribution graph (one square per day) with hover tooltips, active days, current streak, and best streak.
+- **Fomu-Inspired 3-Column Dark Warm UI**: Compact left sidebar, unified top search bar with quick **Motion**, **Notch**, and smart source indicator (`Spotify` / `YT Music`), plus a docked right **Companion Panel** showing live album art, actions, synced lyrics, and Up Next queue.
+- **Edge Notch Upgrades & Bug Fixes**:
+  - **Zero bleed-through**: Deep opaque album-art-tinted glass base so underlying windows/toggles never show behind lyrics.
+  - **Prominent top `Open app` button**: Right on the top bar next to Home, Library, Options, and Collapse.
+  - **Working Search inside the Notch**: Temporarily enables window focus so typing, live YouTube Music suggestions, and link pasting work seamlessly on Windows.
+  - **Real Windows & Spotify Volume Control**: Uses Windows `IAudioEndpointVolume` when Spotify or external apps are active (plus `rodio` volume for the built-in player), with a mute toggle.
+  - **Silky-smooth morph animation**: Decouples OS window resizing from spring morph transitions for fluid hover expand/collapse.
+  - **Cinematic depth-blurred lyrics**: Distant lines softly blur while the active lyric lifts and glows.
+- **Smart Spotify-First Routing**: Prefers **Spotify** when running/active (toggleable in Settings), and seamlessly plays via the built-in YouTube Music engine otherwise.
+
+## Highlights from 2.x
 
 - **Dockable Edge Notch**: Toggle a sleek pill at the **Top**, **Left**, or **Right** screen edge (`Ctrl+Alt+M` or tray menu) showing cover art, live lyric ticker, and 5-band visualizer bars. Hover (or pin) to expand it into a frosted glass drawer with **Lyrics**, **Queue**, and **Search** tabs, sleep timer, heart/like, and scroll-wheel volume.
 - **Built-in YouTube Music Player (`Discover`)**: Search songs, artists, albums, and playlists with live suggestions, paste YouTube / YouTube Music links directly, browse artist pages (popular songs, albums, singles), and stream audio with zero sign-in via HLS AAC + `rodio`.
@@ -37,11 +52,11 @@ The installers are not code-signed, so SmartScreen may warn on first run. Choose
 
 | | |
 | --- | --- |
-| **Edge Notch** (collapses to screen edge, expands on hover)<br>![](docs/screenshots/style-notch.png) | **Now playing bar**<br>![](docs/screenshots/style-bar.png) |
-| **Karaoke**<br>![](docs/screenshots/style-karaoke.png) | **Cinematic**<br>![](docs/screenshots/style-cinematic.png) |
-| **Minimal**<br>![](docs/screenshots/style-minimal.png) | **Floating**<br>![](docs/screenshots/style-floating.png) |
-| **Classic** (Aurora theme)<br>![](docs/screenshots/style-classic.png) | **Vertical** (Sunset theme)<br>![](docs/screenshots/style-vertical.png) |
-| **Compact**<br>![](docs/screenshots/style-compact.png) | |
+| **Edge Notch** (opaque wash, smooth morph, top Open app)<br>![](docs/screenshots/style-notch.png) | **Edge Notch Lyrics** (depth-blurred cinematic)<br>![](docs/screenshots/style-notch-lyrics.png) |
+| **Now playing bar**<br>![](docs/screenshots/style-bar.png) | **Karaoke**<br>![](docs/screenshots/style-karaoke.png) |
+| **Cinematic**<br>![](docs/screenshots/style-cinematic.png) | **Minimal**<br>![](docs/screenshots/style-minimal.png) |
+| **Floating**<br>![](docs/screenshots/style-floating.png) | **Classic** (Aurora theme)<br>![](docs/screenshots/style-classic.png) |
+| **Vertical** (Sunset theme)<br>![](docs/screenshots/style-vertical.png) | **Compact**<br>![](docs/screenshots/style-compact.png) |
 
 Each style remembers its own size.
 
@@ -58,11 +73,12 @@ Each style remembers its own size.
 
 | | |
 | --- | --- |
-| **Overview**: drag the bar on the miniature desktop to move the real one<br>![](docs/screenshots/app-overview.png) | **Now playing**: click any line to seek<br>![](docs/screenshots/app-now-playing.png) |
-| **Discover**: search, live hints, links & artist pages<br>![](docs/screenshots/app-discover.png) | **Library**: liked songs, playlists & JSON backup<br>![](docs/screenshots/app-library.png) |
-| **Queue**: up next, shuffle/repeat & audio polish<br>![](docs/screenshots/app-queue.png) | **Stats**: listening metrics, top tracks & sources<br>![](docs/screenshots/app-stats.png) |
-| **Lyrics Studio**: preview all 9 styles, type, glass & notch<br>![](docs/screenshots/app-studio.png) | **Themes**: 8 presets, 10 quick swatches & hue slider<br>![](docs/screenshots/app-themes.png) |
-| **History**<br>![](docs/screenshots/app-history.png) | **Settings**<br>![](docs/screenshots/app-settings.png) |
+| **Motion Stage** (9 wallpaper presets, particles, auto-hide HUD)<br>![](docs/screenshots/app-motion.png) | **Overview**: 3-column warm glass shell + drag miniature<br>![](docs/screenshots/app-overview.png) |
+| **Now playing**: click any line to seek<br>![](docs/screenshots/app-now-playing.png) | **Discover**: search, live hints, links & artist pages<br>![](docs/screenshots/app-discover.png) |
+| **Library**: liked songs, playlists & JSON backup<br>![](docs/screenshots/app-library.png) | **Queue**: up next, shuffle/repeat & audio polish<br>![](docs/screenshots/app-queue.png) |
+| **Stats**: 365-day listening heatmap, streaks & tops<br>![](docs/screenshots/app-stats.png) | **Lyrics Studio**: preview all 9 styles, type, glass & notch<br>![](docs/screenshots/app-studio.png) |
+| **Themes**: 8 presets, 10 quick swatches & hue slider<br>![](docs/screenshots/app-themes.png) | **History**<br>![](docs/screenshots/app-history.png) |
+| **Settings** (Motion quality, FX, Spotify-first, EQ, speed)<br>![](docs/screenshots/app-settings.png) | |
 
 <sub>The style and app screenshots show the real interface in a browser with a test song (public domain, 1908) and test artwork. They are made by `tests/ui/screenshots.mjs`.</sub>
 

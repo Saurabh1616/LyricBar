@@ -72,14 +72,30 @@ pub fn run(app: &AppHandle, action: ShortcutAction) {
             return;
         }
         ShortcutAction::VolumeUp => {
-            let next = (state.settings().audio.volume + 0.05).clamp(0.0, 1.0);
-            let _ = state::patch(app, &json!({ "audio": { "volume": next } }));
+            let cur = if state.player.is_active() {
+                state.settings().audio.volume as f32
+            } else {
+                crate::sys_volume::get_volume().unwrap_or(state.settings().audio.volume as f32)
+            };
+            let next = (cur + 0.05).clamp(0.0, 1.0);
+            if !state.player.is_active() {
+                let _ = crate::sys_volume::set_volume(next);
+            }
+            let _ = state::patch(app, &json!({ "audio": { "volume": f64::from(next) } }));
             emit_toast(app, &format!("Volume {}%", (next * 100.0).round()));
             return;
         }
         ShortcutAction::VolumeDown => {
-            let next = (state.settings().audio.volume - 0.05).clamp(0.0, 1.0);
-            let _ = state::patch(app, &json!({ "audio": { "volume": next } }));
+            let cur = if state.player.is_active() {
+                state.settings().audio.volume as f32
+            } else {
+                crate::sys_volume::get_volume().unwrap_or(state.settings().audio.volume as f32)
+            };
+            let next = (cur - 0.05).clamp(0.0, 1.0);
+            if !state.player.is_active() {
+                let _ = crate::sys_volume::set_volume(next);
+            }
+            let _ = state::patch(app, &json!({ "audio": { "volume": f64::from(next) } }));
             emit_toast(app, &format!("Volume {}%", (next * 100.0).round()));
             return;
         }

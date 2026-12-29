@@ -157,6 +157,26 @@ test('dragging the miniature moves the overlay', async () => {
   const [to] = await calls(p, 'move_overlay');
   assert(to && to.y < 600, JSON.stringify(to));
 });
+test('notch top bar has Open app, focusable search, and real volume', async () => {
+  const p = await open(browser, app, { page: 'overlay', viewport: { width: 344, height: 488 }, settings: settings(midnight, { style: 'notch' }) });
+  await p.getByRole('button', { name: 'Open app' }).click();
+  assert((await calls(p, 'open_main')).length === 1, 'Open app did not call open_main');
+  await p.getByRole('textbox', { name: 'Search song, artist or link' }).click();
+  assert((await calls(p, 'set_overlay_focusable')).some((a) => a.focusable === true), 'search did not enable focus');
+  await p.getByRole('button', { name: 'Home' }).click();
+  await p.getByLabel('Volume').fill('42');
+  await p.waitForTimeout(120);
+  assert((await calls(p, 'set_volume')).some((a) => Math.abs(a.level - 0.42) < 0.02), 'volume did not call set_volume');
+});
+test('motion stage opens and switches wallpaper presets', async () => {
+  const p = await open(browser, app, main);
+  await p.getByRole('button', { name: 'Motion', exact: true }).click();
+  await p.getByRole('button', { name: 'Vinyl', exact: true }).click();
+  await p.getByRole('button', { name: 'Code', exact: true }).click();
+  assert((await calls(p, 'update_settings')).some((a) => a.patch.audio?.wallpaperPreset === 'code'), 'preset did not update');
+  await p.getByRole('button', { name: 'Exit Motion mode' }).click();
+  await p.getByText('Overview').first().waitFor({ timeout: 1500 });
+});
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     while (queue.length) await runTest(queue.shift());

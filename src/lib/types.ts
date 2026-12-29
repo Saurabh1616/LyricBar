@@ -131,12 +131,33 @@ export interface NotchSettings {
   coverSize: CoverSize;
 }
 
+export type MotionQuality = 'auto' | 'p1080' | 'p1440' | 'p2160';
+export type ParticleKind = 'none' | 'snow' | 'petals' | 'leaves' | 'fireflies';
+export type AudioEqPreset = 'flat' | 'bass' | 'vocal' | 'night' | 'bright' | 'lofi';
+export type WallpaperPresetId =
+  | 'motion'
+  | 'cinematic'
+  | 'karaoke'
+  | 'edit'
+  | 'vinyl'
+  | 'poster'
+  | 'split'
+  | 'code'
+  | 'aurora';
+
 export interface AudioSettings {
   volume: number;
   evenVolume: boolean;
   crossfadeSecs: number;
   autoplayRadio: boolean;
   preferBuiltin: boolean;
+  preferSpotify: boolean;
+  eqPreset: AudioEqPreset;
+  playbackSpeed: number;
+  motionQuality: MotionQuality;
+  wallpaperPreset: WallpaperPresetId | string;
+  particles: ParticleKind;
+  edgeLight: boolean;
 }
 
 export interface Size {
@@ -254,12 +275,21 @@ export interface SourceCount {
   plays: number;
 }
 
+export interface DailyCount {
+  date: string;
+  plays: number;
+}
+
 export interface ListeningStats {
   totalPlays: number;
   totalMinutes: number;
   uniqueTracks: number;
   uniqueArtists: number;
   syncedCount: number;
+  activeDays: number;
+  currentStreak: number;
+  longestStreak: number;
+  dailyCounts: DailyCount[];
   topTracks: TopItem[];
   topArtists: TopItem[];
   sources: SourceCount[];

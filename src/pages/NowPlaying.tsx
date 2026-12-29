@@ -1,4 +1,4 @@
-import { Heart, Minus, Plus } from 'lucide-react';
+import { Film, Heart, Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Artwork } from '../components/Artwork';
 import { LyricsFinder } from '../components/LyricsFinder';
@@ -13,7 +13,7 @@ import { lyricsSummary, offsetLabel } from '../lib/format';
 import { errorText, ipc } from '../lib/ipc';
 import type { LyricsState } from '../lib/types';
 import { useLiveData } from '../lyrics/useStageData';
-import { notify, toggleLikeTrack, trackToSong, useReady } from '../store/app';
+import { navigate, notify, toggleLikeTrack, trackToSong, useReady } from '../store/app';
 
 export function NowPlayingPage() {
   const { track, lyrics, offsetMs } = useLiveData();
@@ -35,7 +35,7 @@ export function NowPlayingPage() {
   const p0 = track.artwork?.palette?.[0] ?? '#f4b85c';
   const p1 = track.artwork?.palette?.[1] ?? '#2a1d3d';
   return (
-    <div className="grid h-full grid-cols-[minmax(220px,316px)_minmax(0,1fr)] gap-7">
+    <div className="grid h-full grid-cols-[minmax(184px,284px)_minmax(0,1fr)] gap-5">
       <div className="flex flex-col justify-center gap-5">
         <Artwork path={track.artwork?.path} className="w-full rounded-[22px] shadow-[0_24px_60px_rgb(0_0_0/0.55)] ring-1 ring-white/12" alt={track.album} />
         <div className="flex items-start justify-between gap-2">
@@ -53,25 +53,29 @@ export function NowPlayingPage() {
           </button>
         </div>
         <SeekBar track={track} />
-        <div className="flex items-center justify-between gap-3">
-          <VisualizerBars playing={track.status === 'playing'} height={18} />
-          <TransportButtons track={track} size={22} />
+        <div className="flex items-center justify-between gap-1.5">
+          <VisualizerBars playing={track.status === 'playing'} height={16} className="hidden min-[920px]:flex" />
+          <TransportButtons track={track} size={20} />
           <SleepTimerMenu compact />
         </div>
         {track.positionEstimated && <p className="text-[13px] text-muted">{track.appName} doesn't report its position, so timing is counted from the start of the song.</p>}
       </div>
       <div
-        className="glass-panel-tinted flex min-h-0 flex-col rounded-[22px] p-5"
+        className="glass-panel-tinted flex min-h-0 flex-col rounded-[22px] p-4"
         style={{
           background: `radial-gradient(420px circle at 20% 0%, ${withAlpha(p0, 0.24)}, transparent 65%), linear-gradient(175deg, ${withAlpha(p1, 0.42)}, rgb(18 15 26 / 0.82))`,
         }}
       >
-        <header className="mb-2 flex min-h-9 shrink-0 items-center justify-between gap-4 border-b border-white/8 pb-2">
-          <p className="truncate text-[13px] text-muted">
+        <header className="mb-2 flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/8 pb-2">
+          <p className="min-w-0 truncate text-[13px] text-muted">
             {readable && lyricsSummary(lyrics)}
             {readable && lyrics.source && `, ${lyrics.source}`}
           </p>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            <button className="btn btn-quiet btn-sm" onClick={() => navigate('motion')}>
+              <Film size={13.5} />
+              Motion
+            </button>
             {lyrics.status === 'synced' && <OffsetControl lyrics={lyrics} />}
             {readable && (
               <button className="btn btn-quiet btn-sm" onClick={() => setFinder(true)}>
@@ -105,7 +109,7 @@ function OffsetControl({ lyrics }: { lyrics: LyricsState }) {
       <button className="btn btn-quiet btn-sm" aria-label="Show lyrics earlier" title="Earlier" onClick={() => set(lyrics.offsetMs - STEP)}>
         <Minus size={14} />
       </button>
-      <button className="min-w-[88px] text-center text-muted tabular-nums hover:text-text" title="Reset timing" onClick={() => set(0)}>
+      <button className="min-w-[64px] text-center text-muted tabular-nums hover:text-text" title="Reset timing" onClick={() => set(0)}>
         {offsetLabel(lyrics.offsetMs)}
       </button>
       <button className="btn btn-quiet btn-sm" aria-label="Show lyrics later" title="Later" onClick={() => set(lyrics.offsetMs + STEP)}>

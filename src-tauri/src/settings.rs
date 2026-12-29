@@ -82,7 +82,7 @@ impl DisplayStyle {
             Self::Cinematic => (900.0, 420.0),
             Self::Compact => (440.0, 74.0),
             Self::Vertical => (300.0, 640.0),
-            Self::Notch => (320.0, 456.0),
+            Self::Notch => (344.0, 488.0),
         };
         Size { width, height }
     }
@@ -233,6 +233,39 @@ impl Default for NotchSettings {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum MotionQuality {
+    #[default]
+    Auto,
+    P1080,
+    P1440,
+    P2160,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ParticleKind {
+    #[default]
+    None,
+    Snow,
+    Petals,
+    Leaves,
+    Fireflies,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum AudioEqPreset {
+    #[default]
+    Flat,
+    Bass,
+    Vocal,
+    Night,
+    Bright,
+    Lofi,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AudioSettings {
@@ -241,6 +274,13 @@ pub struct AudioSettings {
     pub crossfade_secs: u32,
     pub autoplay_radio: bool,
     pub prefer_builtin: bool,
+    pub prefer_spotify: bool,
+    pub eq_preset: AudioEqPreset,
+    pub playback_speed: f64,
+    pub motion_quality: MotionQuality,
+    pub wallpaper_preset: String,
+    pub particles: ParticleKind,
+    pub edge_light: bool,
 }
 
 impl Default for AudioSettings {
@@ -251,6 +291,13 @@ impl Default for AudioSettings {
             crossfade_secs: 3,
             autoplay_radio: true,
             prefer_builtin: false,
+            prefer_spotify: true,
+            eq_preset: AudioEqPreset::Flat,
+            playback_speed: 1.0,
+            motion_quality: MotionQuality::Auto,
+            wallpaper_preset: "motion".into(),
+            particles: ParticleKind::None,
+            edge_light: true,
         }
     }
 }
@@ -519,6 +566,7 @@ impl Settings {
         clamp(&mut self.notch.position_pct, 0.05, 0.95, 0.5);
         clamp(&mut self.notch.size, 1.0, 1.5, 1.0);
         clamp(&mut self.audio.volume, 0.0, 1.0, 0.85);
+        clamp(&mut self.audio.playback_speed, 0.75, 1.25, 1.0);
         self.audio.crossfade_secs = self.audio.crossfade_secs.min(12);
         if self.previous_style == DisplayStyle::Compact {
             self.previous_style = DisplayStyle::Bar;
