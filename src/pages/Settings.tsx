@@ -3,8 +3,9 @@ import { ShortcutField } from '../components/ShortcutField';
 import { PageTitle, Row, Section, Segmented, Select, Slider, SwitchRow } from '../components/ui';
 import { bytes, offsetLabel } from '../lib/format';
 import { errorText, ipc } from '../lib/ipc';
-import type { CacheStats, ShortcutAction } from '../lib/types';
-import { notify, updateSettings, useApp, useReady } from '../store/app';
+import { EQ_PRESETS, MOTION_QUALITIES, PARTICLE_KINDS, WALLPAPER_PRESETS } from '../lib/presets';
+import type { AudioEqPreset, CacheStats, MotionQuality, ParticleKind, ShortcutAction } from '../lib/types';
+import { notify, setMasterVolume, updateSettings, useApp, useReady } from '../store/app';
 
 const ACTIONS: [ShortcutAction, string][] = [
   ['toggleLyrics', 'Show or hide lyrics'],
@@ -115,8 +116,72 @@ export function Settings() {
           <SwitchRow label="Keep expanded (pinned)" checked={notch.pinned} onChange={(pinned) => updateSettings({ notch: { pinned } })} />
         </Section>
 
-        <Section title="Audio">
-          <Slider label="Built-in player volume" value={Math.round(audio.volume * 100)} min={0} max={100} step={1} format={(v) => `${v}%`} onChange={(v) => updateSettings({ audio: { volume: v / 100 } })} />
+        <Section title="Motion & Wallpaper">
+          <Row label="Video quality" hint="Picks animated album cover resolution in Motion mode.">
+            <Segmented
+              label="Video quality"
+              value={audio.motionQuality ?? 'auto'}
+              options={MOTION_QUALITIES.map((q) => ({ value: q.value, label: q.label }))}
+              onChange={(v) => updateSettings({ audio: { motionQuality: v as MotionQuality } })}
+            />
+          </Row>
+          <Row label="Default wallpaper preset">
+            <Select
+              label="Wallpaper preset"
+              value={audio.wallpaperPreset ?? 'motion'}
+              options={WALLPAPER_PRESETS.map((p) => ({ value: p.id, label: p.name }))}
+              onChange={(wallpaperPreset) => updateSettings({ audio: { wallpaperPreset } })}
+            />
+          </Row>
+          <Row label="Ambient particles" hint="Subtle falling effects behind Motion & Wallpaper lyrics.">
+            <Segmented
+              label="Ambient particles"
+              value={audio.particles ?? 'none'}
+              options={PARTICLE_KINDS.map((p) => ({ value: p.value, label: p.label }))}
+              onChange={(v) => updateSettings({ audio: { particles: v as ParticleKind } })}
+            />
+          </Row>
+          <SwitchRow
+            label="Edge Light aura"
+            hint="Adds a breathing glow around the Motion stage matched to the album cover."
+            checked={audio.edgeLight ?? true}
+            onChange={(edgeLight) => updateSettings({ audio: { edgeLight } })}
+          />
+        </Section>
+
+        <Section title="Audio & Smart Source">
+          <SwitchRow
+            label="Prefer Spotify when running"
+            hint="Controls Spotify directly when active; seamlessly falls back to built-in YouTube Music."
+            checked={audio.preferSpotify ?? true}
+            onChange={(preferSpotify) => updateSettings({ audio: { preferSpotify } })}
+          />
+          <Slider
+            label="Master / player volume"
+            value={Math.round(audio.volume * 100)}
+            min={0}
+            max={100}
+            step={1}
+            format={(v) => `${v}%`}
+            onChange={(v) => setMasterVolume(v / 100)}
+          />
+          <Row label="EQ preset" hint="Sound profile hint for built-in playback.">
+            <Select
+              label="EQ preset"
+              value={audio.eqPreset ?? 'flat'}
+              options={EQ_PRESETS.map((e) => ({ value: e.value, label: e.label }))}
+              onChange={(v) => updateSettings({ audio: { eqPreset: v as AudioEqPreset } })}
+            />
+          </Row>
+          <Slider
+            label="Playback speed"
+            value={Math.round((audio.playbackSpeed ?? 1) * 100)}
+            min={75}
+            max={125}
+            step={5}
+            format={(v) => `${(v / 100).toFixed(2)}×`}
+            onChange={(v) => updateSettings({ audio: { playbackSpeed: v / 100 } })}
+          />
           <Row label="Crossfade" hint="Smoothly overlaps the end of one track with the start of the next.">
             <Segmented
               label="Crossfade"

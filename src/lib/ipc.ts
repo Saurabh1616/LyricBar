@@ -46,6 +46,11 @@ export const ipc = {
   moveOverlay: (x: number, y: number) => invoke<void>('move_overlay', { x, y }),
   openMain: () => invoke<void>('open_main'),
   setNotchExpanded: (expanded: boolean) => invoke<void>('set_notch_expanded', { expanded }),
+  setOverlayFocusable: (focusable: boolean) => invoke<void>('set_overlay_focusable', { focusable }),
+  getVolume: () => invoke<number>('get_volume'),
+  setVolume: (level: number) => invoke<void>('set_volume', { level }),
+  ytVideoUrl: (id: string | null, title: string, artist: string, quality: string) =>
+    invoke<string | null>('yt_video_url', { id, title, artist, quality }),
 
   // Listening stats & updates
   listeningStats: () => invoke<ListeningStats>('listening_stats'),

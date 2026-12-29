@@ -274,14 +274,17 @@ pub fn set_notch_expanded(app: &AppHandle, expanded: bool) -> AppResult<()> {
     let area = m.work_area();
     let scale = settings.notch.size.clamp(1.0, 1.5);
     let (lw, lh) = if expanded {
-        (320.0, 456.0)
+        (344.0, 488.0)
     } else if settings.notch.edge == NotchEdge::Top {
-        let w = if settings.notch.show_lyrics { 364.0 } else { 210.0 };
-        (w * scale, 42.0 * scale)
+        let w = if settings.notch.show_lyrics { 368.0 } else { 216.0 };
+        (w * scale, 44.0 * scale)
     } else {
         let h = if settings.notch.show_lyrics { 268.0 } else { 164.0 };
-        (52.0 * scale, h * scale)
+        (54.0 * scale, h * scale)
     };
+    if !expanded {
+        let _ = w.set_focusable(false);
+    }
     let size = LogicalSize::new(lw, lh).to_physical::<u32>(f);
     let pct = settings.notch.position_pct.clamp(0.05, 0.95);
     let target = match settings.notch.edge {
@@ -302,6 +305,17 @@ pub fn set_notch_expanded(app: &AppHandle, expanded: bool) -> AppResult<()> {
         }
     };
     place(app, &w, target, size)
+}
+
+/// Temporarily toggles whether the overlay window can take keyboard focus
+/// so the Edge Notch search input works on Windows without stealing focus otherwise.
+pub fn set_focusable(app: &AppHandle, focusable: bool) -> AppResult<()> {
+    let Some(w) = window(app) else { return Ok(()) };
+    w.set_focusable(focusable).map_err(|e| crate::error::AppError::Invalid(e.to_string()))?;
+    if focusable {
+        let _ = w.set_focus();
+    }
+    Ok(())
 }
 
 /// Changes the size but keeps the centre and the edge nearest the screen

@@ -18,6 +18,7 @@ mod shortcuts;
 mod state;
 mod storage;
 mod stream;
+mod sys_volume;
 mod tray;
 mod update;
 mod voice;
@@ -105,6 +106,10 @@ pub fn run() {
             commands::move_overlay,
             commands::open_main,
             commands::set_notch_expanded,
+            commands::set_overlay_focusable,
+            commands::get_volume,
+            commands::set_volume,
+            commands::yt_video_url,
             commands::listening_stats,
             commands::check_update,
             commands::yt_hints,

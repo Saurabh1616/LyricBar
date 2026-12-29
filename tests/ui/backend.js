@@ -30,7 +30,7 @@
     player: { active: false, loading: false, playing: false, error: null, current: null, positionMs: 0, durationMs: 0, volume: 0.85, shuffle: false, repeat: 'off', from: '', upcoming: [], hasPrevious: false, hasNext: false, sleepMode: 'off', sleepRemainingSecs: null, sleepFading: false, levels: [0.2, 0.5, 0.8, 0.4, 0.3] },
     library: { liked: [{ id: 'demo1', title: track.title, artist: track.artist, secs: 171, thumb: cover }], playlists: [{ id: 1, name: 'Late Night', songs: [{ id: 'demo1', title: track.title, artist: track.artist, secs: 171, thumb: cover }] }] },
     shortcutErrors: { nextStyle: 'Another app is using this shortcut.' },
-    version: '2.0.0',
+    version: '3.0.0',
   };
   const emit = (event, payload) => (listeners[event] ?? []).forEach((id) => callbacks.get(id)?.({ event, id, payload }));
   const merge = (t, p) => {
@@ -44,6 +44,20 @@
     if (state.media.active) emit('media', { ...state.media, active: { ...track, updatedAtMs: Date.now() } });
   };
   const H = 3600e3;
+  const dailyCounts = (() => {
+    const out = [];
+    const now = new Date();
+    for (let i = 364; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const wave = Math.sin(i * 0.27) + Math.cos(i * 0.11);
+      const plays = i % 5 === 0 ? 0 : Math.max(0, Math.round((wave + 1.8) * 3.4));
+      if (plays > 0) out.push({ date: iso, plays });
+    }
+    return out;
+  })();
+  let sysVolume = state.settings.audio?.volume ?? 0.85;
   const past = (id, title, artist, lyrics, ago, art) => ({ id, key: `h${id}`, title, artist, album: '', appName: 'Spotify', artworkPath: art, durationMs: 171000, playedAt: Date.now() - ago, lyrics });
   const handlers = {
     snapshot: () => state,
@@ -52,6 +66,15 @@
       emit('settings', state.settings);
       return state.settings;
     },
+    set_overlay_focusable: () => null,
+    get_volume: () => sysVolume,
+    set_volume: ({ level }) => {
+      sysVolume = Math.max(0, Math.min(1, level));
+      state.settings = merge(state.settings, { audio: { volume: sysVolume } });
+      emit('settings', state.settings);
+      return null;
+    },
+    yt_video_url: () => null,
     overlay_geometry: () => {
       const s = state.settings.overlay.sizes[state.settings.style] ?? { width: 820, height: 104 };
       return { monitorName: 'Display 1', monitor: { x: 0, y: 0, width: 1536, height: 864 }, workArea: { x: 0, y: 0, width: 1536, height: 816 }, overlay: { x: (1536 - s.width) / 2, y: 800 - s.height, ...s } };
@@ -67,16 +90,27 @@
     track_lyrics: () => state.lyrics,
     cache_stats: () => ({ lyricsCount: 214, ownLyricsCount: 3, historyCount: 5, artworkBytes: 8.4e6 }),
     listening_stats: () => ({
-      totalPlays: 42,
-      totalMinutes: 138,
-      uniqueTracks: 19,
-      uniqueArtists: 11,
-      syncedCount: 16,
-      topTracks: [{ name: track.title, subtitle: track.artist, artworkPath: cover, plays: 8 }],
-      topArtists: [{ name: track.artist, subtitle: '', artworkPath: cover, plays: 12 }],
-      sources: [{ appName: 'Spotify', plays: 28 }, { appName: 'LyricBar Player', plays: 14 }],
+      totalPlays: 842,
+      totalMinutes: 2680,
+      uniqueTracks: 194,
+      uniqueArtists: 68,
+      syncedCount: 168,
+      activeDays: dailyCounts.length,
+      currentStreak: 14,
+      longestStreak: 31,
+      dailyCounts,
+      topTracks: [
+        { name: track.title, subtitle: track.artist, artworkPath: cover, plays: 28 },
+        { name: 'Clair de lune', subtitle: 'Claude Debussy', artworkPath: null, plays: 19 },
+        { name: 'Take Me Out to the Ball Game', subtitle: 'Edward Meeker', artworkPath: null, plays: 12 },
+      ],
+      topArtists: [
+        { name: track.artist, subtitle: '', artworkPath: cover, plays: 42 },
+        { name: 'Claude Debussy', subtitle: '', artworkPath: null, plays: 27 },
+      ],
+      sources: [{ appName: 'Spotify', plays: 562 }, { appName: 'LyricBar Player', plays: 280 }],
     }),
-    check_update: () => ({ current: '2.0.0', latest: null, url: 'https://github.com/Saurabh1616/LyricBar/releases/latest' }),
+    check_update: () => ({ current: '3.0.0', latest: null, url: 'https://github.com/Saurabh1616/LyricBar/releases/latest' }),
     toggle_like: () => true,
     yt_search: () => ({ songs: [{ id: 'dQw4w9WgXcQ', title: track.title, artist: track.artist, secs: 171, thumb: cover }], leadArtist: null, artists: [] }),
     yt_hints: () => ({ words: ['harvest moon'], artists: [], songs: [], albums: [] }),

@@ -102,12 +102,23 @@ pub struct SourceCount {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DailyCount {
+    pub date: String,
+    pub plays: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ListeningStats {
     pub total_plays: i64,
     pub total_minutes: i64,
     pub unique_tracks: i64,
     pub unique_artists: i64,
     pub synced_count: i64,
+    pub active_days: i64,
+    pub current_streak: i64,
+    pub longest_streak: i64,
+    pub daily_counts: Vec<DailyCount>,
     pub top_tracks: Vec<TopItem>,
     pub top_artists: Vec<TopItem>,
     pub sources: Vec<SourceCount>,
@@ -362,12 +373,59 @@ impl Storage {
             .query_map([], |r| Ok(SourceCount { app_name: r.get(0)?, plays: r.get(1)? }))?
             .collect::<Result<Vec<_>, _>>()?;
 
+        let mut dc = db.prepare(
+            "SELECT date(played_at / 1000, 'unixepoch', 'localtime') AS d, COUNT(*) AS c
+             FROM history
+             WHERE played_at >= (strftime('%s', 'now', '-365 days') * 1000)
+             GROUP BY d ORDER BY d ASC",
+        )?;
+        let daily_counts = dc
+            .query_map([], |r| Ok(DailyCount { date: r.get(0)?, plays: r.get(1)? }))?
+            .collect::<Result<Vec<_>, _>>()?;
+        let active_days = daily_counts.len() as i64;
+
+        // Compute longest consecutive day streak using Julian day numbers directly in SQLite.
+        let mut jd = db.prepare(
+            "SELECT DISTINCT CAST(julianday(date(played_at / 1000, 'unixepoch', 'localtime')) AS INTEGER) AS j
+             FROM history ORDER BY j ASC",
+        )?;
+        let days: Vec<i64> = jd.query_map([], |r| r.get(0))?.collect::<Result<Vec<_>, _>>()?;
+        let mut longest_streak = 0i64;
+        let mut run = 0i64;
+        let mut prev: Option<i64> = None;
+        for j in &days {
+            run = if prev == Some(*j - 1) { run + 1 } else { 1 };
+            longest_streak = longest_streak.max(run);
+            prev = Some(*j);
+        }
+        let today_j: i64 = db
+            .query_row("SELECT CAST(julianday(date('now', 'localtime')) AS INTEGER)", [], |r| r.get(0))
+            .unwrap_or(0);
+        let current_streak = match days.last().copied() {
+            Some(last) if last == today_j || last == today_j - 1 => {
+                let mut cur = 1i64;
+                for w in days.windows(2).rev() {
+                    if w[1] - w[0] == 1 {
+                        cur += 1;
+                    } else {
+                        break;
+                    }
+                }
+                cur
+            }
+            _ => 0,
+        };
+
         Ok(ListeningStats {
             total_plays,
             total_minutes: total_ms / 60_000,
             unique_tracks,
             unique_artists,
             synced_count,
+            active_days,
+            current_streak,
+            longest_streak,
+            daily_counts,
             top_tracks,
             top_artists,
             sources,

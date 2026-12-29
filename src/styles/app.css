@@ -361,15 +361,129 @@
   cursor: nwse-resize;
 }
 .notch-shell {
-  background: linear-gradient(180deg, rgb(22 19 30 / 0.88), rgb(13 11 19 / 0.94));
-  border: 1px solid rgb(255 255 255 / 0.13);
+  background: #0d0b14;
+  border: 1px solid rgb(255 255 255 / 0.14);
   box-shadow:
-    0 22px 54px rgb(0 0 0 / 0.58),
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    inset 0 -1px 0 rgb(255 255 255 / 0.05);
+    0 24px 58px rgb(0 0 0 / 0.65),
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06);
 }
 .notch-wash {
-  transition: background 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.notch-lyric-line {
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s ease;
+}
+
+/* ---- Motion Stage, Wallpaper & Ambient Particles ---- */
+@keyframes ken-burns {
+  0% {
+    transform: scale(1.04) translate3d(-1.5%, -1%, 0);
+  }
+  50% {
+    transform: scale(1.13) translate3d(1.5%, 1.2%, 0);
+  }
+  100% {
+    transform: scale(1.04) translate3d(-1.5%, -1%, 0);
+  }
+}
+.animate-ken-burns {
+  animation: ken-burns 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-vinyl {
+  animation: vinyl-spin 18s linear infinite;
+}
+
+@keyframes aurora-drift {
+  0%, 100% {
+    transform: translate3d(-6%, -4%, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(6%, 5%, 0) scale(1.18);
+  }
+}
+.animate-aurora {
+  animation: aurora-drift 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes edge-breathe {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.edge-light-ring {
+  animation: edge-breathe 5.5s ease-in-out infinite;
+}
+
+@keyframes particle-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--p-op, 0.7);
+  }
+  88% {
+    opacity: var(--p-op, 0.7);
+  }
+  100% {
+    transform: translate3d(var(--p-drift, 40px), 110vh, 0) rotate(var(--p-rot, 240deg));
+    opacity: 0;
+  }
+}
+
+@keyframes particle-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: 0.15;
+  }
+  50% {
+    transform: translate3d(var(--p-drift, 32px), -36px, 0) scale(1.25);
+    opacity: var(--p-op, 0.9);
+  }
+}
+
+/* ---- Fomu Warm Surface Helpers ---- */
+.fomu-shell {
+  background:
+    radial-gradient(680px circle at 18% -10%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 60%),
+    radial-gradient(540px circle at 88% 108%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 58%),
+    #120e13;
+}
+.fomu-pane {
+  background: rgb(25 20 26 / 0.9);
+  border: 1px solid rgb(255 255 255 / 0.06);
+}
+.fomu-companion {
+  background: linear-gradient(180deg, rgb(32 22 29 / 0.92), rgb(18 14 20 / 0.96));
+  border: 1px solid rgb(255 255 255 / 0.07);
+}
+.heatmap-cell {
+  border-radius: 3px;
+  transition: transform 0.12s ease, outline-color 0.12s ease;
+  &:hover {
+    transform: scale(1.32);
+    outline: 1.5px solid rgb(255 255 255 / 0.65);
+    z-index: 2;
+  }
 }
 .notch-pill-btn {
   display: grid;

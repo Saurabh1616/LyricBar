@@ -19,7 +19,7 @@ use crate::state::{self, events, AppState};
 use crate::storage::{CacheStats, HistoryEntry, ListeningStats, Origin};
 use crate::update::UpdateInfo;
 use crate::yt::{self, Hints, Link, SearchResults, Shelf, Song};
-use crate::{artwork, main_window, now_playing, overlay, update};
+use crate::{artwork, main_window, now_playing, overlay, sys_volume, update};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -209,6 +209,45 @@ pub fn open_main(app: AppHandle) {
 #[tauri::command]
 pub fn set_notch_expanded(app: AppHandle, expanded: bool) -> AppResult<()> {
     overlay::set_notch_expanded(&app, expanded)
+}
+
+#[tauri::command]
+pub fn set_overlay_focusable(app: AppHandle, focusable: bool) -> AppResult<()> {
+    overlay::set_focusable(&app, focusable)
+}
+
+#[tauri::command]
+pub fn get_volume(state: State<AppState>) -> f32 {
+    if state.player.is_active() {
+        return state.settings().audio.volume as f32;
+    }
+    sys_volume::get_volume().unwrap_or_else(|_| state.settings().audio.volume as f32)
+}
+
+#[tauri::command]
+pub fn set_volume(app: AppHandle, state: State<AppState>, level: f32) -> AppResult<()> {
+    let clamped = level.clamp(0.0, 1.0);
+    if state.player.is_active() {
+        state.player.set_volume(clamped);
+    } else if let Err(e) = sys_volume::set_volume(clamped) {
+        log::warn!("system volume: {e}");
+    }
+    let _ = state::patch(&app, &serde_json::json!({ "audio": { "volume": f64::from(clamped) } }));
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn yt_video_url(id: Option<String>, title: String, artist: String, quality: String) -> AppResult<Option<String>> {
+    let max_h = match quality.as_str() {
+        "p1080" => 1080,
+        "p1440" => 1440,
+        "p2160" => 2160,
+        _ => 2160,
+    };
+    tokio::task::spawn_blocking(move || yt::motion_video(id.as_deref(), &title, &artist, max_h))
+        .await
+        .map_err(|e| AppError::Invalid(e.to_string()))?
+        .map_err(AppError::Invalid)
 }
 
 // ---- Listening stats & updates ----

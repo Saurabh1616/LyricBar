@@ -1,4 +1,4 @@
-import type { DisplayStyle, GlassMode, Settings, Size, SleepTimerMode, Theme } from './types';
+import type { AudioEqPreset, DisplayStyle, GlassMode, MotionQuality, ParticleKind, Settings, Size, SleepTimerMode, Theme, WallpaperPresetId } from './types';
 
 const base: Theme = {
   fontFamily: 'Bricolage Grotesque Variable',
@@ -90,6 +90,42 @@ export const GLASS_MODES: { value: GlassMode; label: string }[] = [
   { value: 'frosted', label: 'Frosted' },
 ];
 
+export const WALLPAPER_PRESETS: { id: WallpaperPresetId; name: string; tagline: string }[] = [
+  { id: 'motion', name: 'Motion', tagline: 'Full-screen animated album cover & video with floating live lyrics' },
+  { id: 'cinematic', name: 'Cinematic', tagline: 'Wide film letterbox stage with depth-blurred lyric stack' },
+  { id: 'karaoke', name: 'Karaoke', tagline: 'Bold center stage with glowing word-by-word highlight' },
+  { id: 'edit', name: 'Edit', tagline: 'Kinetic typography posters with punchy beat emphasis' },
+  { id: 'vinyl', name: 'Vinyl', tagline: 'Spinning album disc alongside softly glowing synced lyrics' },
+  { id: 'poster', name: 'Poster', tagline: 'Editorial magazine layout over saturated cover wash' },
+  { id: 'split', name: 'Split', tagline: 'Crisp cover art panel paired with clean scrolling verses' },
+  { id: 'code', name: 'Code', tagline: 'Minimal monospace lyric terminal with subtle cursor glow' },
+  { id: 'aurora', name: 'Aurora', tagline: 'Liquid ambient mesh aura tinted by your album palette' },
+];
+
+export const MOTION_QUALITIES: { value: MotionQuality; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'p1080', label: '1080p' },
+  { value: 'p1440', label: '2K' },
+  { value: 'p2160', label: '4K' },
+];
+
+export const PARTICLE_KINDS: { value: ParticleKind; label: string }[] = [
+  { value: 'none', label: 'Off' },
+  { value: 'snow', label: 'Snow' },
+  { value: 'petals', label: 'Petals' },
+  { value: 'leaves', label: 'Leaves' },
+  { value: 'fireflies', label: 'Fireflies' },
+];
+
+export const EQ_PRESETS: { value: AudioEqPreset; label: string }[] = [
+  { value: 'flat', label: 'Flat' },
+  { value: 'bass', label: 'Bass' },
+  { value: 'vocal', label: 'Vocal' },
+  { value: 'night', label: 'Night' },
+  { value: 'bright', label: 'Bright' },
+  { value: 'lofi', label: 'Lo-fi' },
+];
+
 export const SLEEP_PRESETS: { label: string; mode: SleepTimerMode }[] = [
   { label: 'Off', mode: 'off' },
   { label: '15 min', mode: { minutes: 15 } },
@@ -123,7 +159,7 @@ export const STYLE_INFO: Record<DisplayStyle, { name: string; description: strin
   cinematic: { name: 'Cinematic', description: 'Large type over softly blurred album art, with slow fades.', size: { width: 900, height: 420 } },
   compact: { name: 'Compact', description: 'The smallest bar: song and one line.', size: { width: 440, height: 74 } },
   vertical: { name: 'Vertical', description: 'A narrow column for the side of a large monitor.', size: { width: 300, height: 640 } },
-  notch: { name: 'Edge Notch', description: 'A sleek pill at the screen edge that grows into a glass player with lyrics, queue and search.', size: { width: 320, height: 456 } },
+  notch: { name: 'Edge Notch', description: 'A sleek pill at the screen edge that grows into a glass player with lyrics, queue and search.', size: { width: 344, height: 488 } },
 };
 
 export const overlaySize = (s: Settings, style: DisplayStyle): Size => s.overlay.sizes[style] ?? STYLE_INFO[style].size;
